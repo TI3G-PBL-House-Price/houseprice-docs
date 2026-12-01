@@ -11,7 +11,28 @@
 
 ---
 
-## 0. Pembaruan Terbaru: Integrasi Model v2 + Dataset jakarta_house_v3 + NJOP (2026-11-19)
+## 0. Pembaruan Terbaru: Real Retraining Pipeline, Hapus Model & Generalisasi UI (2026-12-01)
+
+> [!IMPORTANT]
+> Endpoint `POST /admin/retrain` kini mengeksekusi **pelatihan ulang XGBoost nyata** melalui `app/services/training_service.py` (bukan lagi simulasi), lengkap dengan akumulasi dataset (`jakarta_house_master.csv`), versioning artefak, dan endpoint baru `POST /admin/delete-model/<model_id>`.
+
+### Ringkasan Perubahan (`fix/bugfixes-and-data-cleanup`)
+1. **`TrainingService` (`app/services/training_service.py`):**
+   - Menggabungkan dataset acuan lama (`jakarta_house_master.csv` / `jakarta_house_v3.csv`) dengan unggahan baru ke `jakarta_house_master.csv` sambil menormalisasi kolom (`surface_area` → `land_area`, `bed` → `bed_rooms`, `bath` → `bath_rooms`, `njop_per_m2` → `njop/m2`).
+   - Melatih pipeline `XGBRegressor` + `log1p(price)`, menghitung $R^2$, Adjusted $R^2$, MAE (Rupiah & log), RMSE (Rupiah & log), serta menyimpan artefak berversi (`house_price_xgb_v*.pkl` & `hasil_xgb_v*.pkl`).
+2. **Lifecycle Model di Web Admin (`app/blueprints/admin/routes.py`):**
+   - `POST /admin/retrain`: menjalankan `TrainingService.train_model()` dan merespons `201` (JSON) / flash success.
+   - `POST /admin/switch-model/<uuid:model_id>`: menyinkronkan file pointer utama dan memanggil `MLService.reset_cache()`.
+   - `POST /admin/delete-model/<uuid:model_id>`: menghapus model standby non-utama (`v1.0.0` dan model aktif dilindungi), membersihkan artefak & dataset terkait, lalu merebuild `jakarta_house_master.csv`.
+3. **Pembersihan Data Dummy & Generalisasi UI (`dashboard.html`, `ml_service.py`, `predict/routes.py`, `market/routes.py`):**
+   - Menghapus nilai fallback statis di dashboard (`82.72%`, `Rp 1,06 Miliar`, latensi `118.0`) serta menyelaraskan metrik MAE/RMSE dinamis dalam skala Rupiah.
+   - `MLService.get_model()` kini membaca `model_file_path` dari model aktif di PostgreSQL, dan latensi dihitung murni (`max(elapsed_ms, 1)`).
+4. **Pengujian Otomatis (`tests/test_admin_dataset.py`):**
+   - Menambahkan `test_admin_retrain_model_flow` dan `test_admin_delete_model_flow`.
+
+---
+
+## 0.1. Pembaruan Sebelumnya: Integrasi Model v2 + Dataset jakarta_house_v3 + NJOP (2026-11-19)
 
 > [!IMPORTANT]
 > Model ML telah diperbarui ke **v2.0.0** dengan dataset `jakarta_house_v3.csv` yang mengandung fitur NJOP.

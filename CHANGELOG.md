@@ -6,6 +6,28 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 
 ## [Unreleased]
 
+### Diperbarui (Updated - Real Retraining Pipeline, Hapus Model & Generalisasi UI)
+
+> Dikerjakan pada branch `fix/bugfixes-and-data-cleanup` — 2026-12-01 (@nurilhuda)
+
+#### Pipeline Pelatihan Ulang ML Nyata (`app/services/training_service.py`)
+- **Penambahan `TrainingService`** (418 baris) untuk mengeksekusi pelatihan ulang model XGBoost langsung di backend:
+  - `get_or_combine_dataset()`: menggabungkan dataset acuan historis (`jakarta_house_master.csv` / `jakarta_house_v3.csv`) dengan dataset baru yang diunggah, menormalisasi alias kolom (`surface_area`/`land_area`, `bed`/`bed_rooms`, `bath`/`bath_rooms`, `njop_per_m2`/`njop/m2`), menghapus duplikat, dan menyimpan akumulasi ke `uploads/datasets/jakarta_house_master.csv`.
+  - `train_model()`: melatih `Pipeline` (`OneHotEncoder` + `XGBRegressor` tuned `n_estimators=300, max_depth=5, learning_rate=0.05`) dengan target `log1p(price)`, menghitung metrik evaluasi testing ($R^2$, Adjusted $R^2$, MAE & RMSE skala Rupiah dan log), menghasilkan versi semantik otomatis (`v1.1.0`, dst.), serta menyimpan artefak berversi (`house_price_xgb_v*.pkl` & `hasil_xgb_v*.pkl`) tanpa menimpa model utama.
+
+#### Pembaruan Manajemen Model, Retrain & Dashboard (`app/blueprints/admin/routes.py`, `app/templates/admin/dashboard.html`)
+- **`POST /admin/retrain`**: diubah dari simulasi menjadi eksekusi nyata `TrainingService.train_model()` dengan opsi `split_ratio` dan `activate`, mengembalikan HTTP `201` (JSON) beserta `model_id`, `version`, `r2_score`, `mae_score`, dan `rmse_score`.
+- **`POST /admin/switch-model/<model_id>`**: menyalin artefak spesifik versi ke pointer utama `house_price_xgb_model.pkl` & `hasil_xgb.pkl`, lalu memanggil `MLService.reset_cache()`.
+- **`POST /admin/delete-model/<model_id>`** *(Baru)*: menghapus model non-utama (`v1.0.0` dan model aktif diproteksi), menghapus berkas `.pkl` & dataset tambahan terkait, me-rebuild `jakarta_house_master.csv`, dan mencatat `SystemAuditLog` (`MODEL_DELETE`).
+- **Generalisasi UI & Hapus Data Dummy (`dashboard.html`, `routes.py`)**: menghapus angka/label statis DKI Jakarta (`82.72%`, `Rp 1,06 Miliar`, fallback latensi `118.0`, dropdown kota statis) dan menyelaraskan tampilan dataset aktif dengan model yang sedang aktif.
+
+#### Pembaruan Inferensi, Seeder & Pengujian (`ml_service.py`, `seed.py`, `tests/test_admin_dataset.py`)
+- **`MLService`** (`app/services/ml_service.py`): menambahkan `reset_cache()`, resolusi path model aktif dari tabel `ml_models`, dan kalkulasi latensi murni (`max(elapsed_ms, 1)` tanpa offset `+115`).
+- **`seed.py`**: jika dataset tersedia di `uploads/datasets/`, model awal dilatih & dievaluasi langsung via `TrainingService.train_model()` sebagai `v1.0.0` (`XGBRegressor (Utama)`).
+- **`tests/test_admin_dataset.py`**: penambahan `test_admin_retrain_model_flow` dan `test_admin_delete_model_flow` untuk memverifikasi alur retrain, switch, proteksi hapus, dan cleanup model standby.
+
+---
+
 ### Diperbarui (Updated - Model ML v2 + Dataset jakarta_house_v3 + NJOP Integration)
 
 > Dikerjakan pada branch `develop` — 2026-11-19
