@@ -19,12 +19,14 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 - **`POST /admin/retrain`**: diubah dari simulasi menjadi eksekusi nyata `TrainingService.train_model()` dengan opsi `split_ratio` dan `activate`, mengembalikan HTTP `201` (JSON) beserta `model_id`, `version`, `r2_score`, `mae_score`, dan `rmse_score`.
 - **`POST /admin/switch-model/<model_id>`**: menyalin artefak spesifik versi ke pointer utama `house_price_xgb_model.pkl` & `hasil_xgb.pkl`, lalu memanggil `MLService.reset_cache()`.
 - **`POST /admin/delete-model/<model_id>`** *(Baru)*: menghapus model non-utama (`v1.0.0` dan model aktif diproteksi), menghapus berkas `.pkl` & dataset tambahan terkait, me-rebuild `jakarta_house_master.csv`, dan mencatat `SystemAuditLog` (`MODEL_DELETE`).
-- **Generalisasi UI & Hapus Data Dummy (`dashboard.html`, `routes.py`)**: menghapus angka/label statis DKI Jakarta (`82.72%`, `Rp 1,06 Miliar`, fallback latensi `118.0`, dropdown kota statis) dan menyelaraskan tampilan dataset aktif dengan model yang sedang aktif.
+- **Generalisasi UI & Hapus Data Dummy (`dashboard.html`, `routes.py`)**: menghapus angka/label statis DKI Jakarta (`82.72%`, `Rp 1,06 Miliar`, fallback latensi `118.0`, dropdown kota statis), memperbaiki *Jinja2 HTML escaping* (`|tojson`) pada Chart.js, dan menyelaraskan tampilan dataset aktif dengan model yang sedang aktif.
+- **Keamanan & Kesiapan Produksi (`login.html`, `Dockerfile`)**: menghapus tombol auto-fill kredensial demo (`fillDemoCredentials`) dari halaman login admin dan menambahkan `curl` pada `Dockerfile` untuk mendukung Healthcheck `/health` di Coolify.
 
 #### Pembaruan Inferensi, Seeder & Pengujian (`ml_service.py`, `seed.py`, `tests/test_admin_dataset.py`)
-- **`MLService`** (`app/services/ml_service.py`): menambahkan `reset_cache()`, resolusi path model aktif dari tabel `ml_models`, dan kalkulasi latensi murni (`max(elapsed_ms, 1)` tanpa offset `+115`).
+- **`MLService`** (`app/services/ml_service.py`): menambahkan `reset_cache()`, resolusi path model aktif dari tabel `ml_models`, pelacakan `_model_mtime` untuk sinkronisasi cache multi-worker Gunicorn, dan kalkulasi latensi murni (`max(elapsed_ms, 1)` tanpa offset `+115`).
+- **`POST /admin/retrain` & `delete_model()`**: `retrain()` mendukung pembacaan parameter JSON body (`split_ratio`, `activate`), dan `delete_model()` menambahkan guard keberadaan `jakarta_house_v3.csv` saat rebuild `jakarta_house_master.csv`.
 - **`seed.py`**: jika dataset tersedia di `uploads/datasets/`, model awal dilatih & dievaluasi langsung via `TrainingService.train_model()` sebagai `v1.0.0` (`XGBRegressor (Utama)`).
-- **`tests/test_admin_dataset.py`**: penambahan `test_admin_retrain_model_flow` dan `test_admin_delete_model_flow` untuk memverifikasi alur retrain, switch, proteksi hapus, dan cleanup model standby.
+- **`tests/test_admin_dataset.py`**: penambahan `test_admin_retrain_model_flow`, `test_admin_delete_model_flow`, serta fixture mandiri `ensure_retrain_dataset` agar pengujian retrain berjalan stabil di GitHub Actions CI (25/25 Pytest lulus).
 
 ---
 

@@ -21,14 +21,15 @@
    - Menggabungkan dataset acuan lama (`jakarta_house_master.csv` / `jakarta_house_v3.csv`) dengan unggahan baru ke `jakarta_house_master.csv` sambil menormalisasi kolom (`surface_area` → `land_area`, `bed` → `bed_rooms`, `bath` → `bath_rooms`, `njop_per_m2` → `njop/m2`).
    - Melatih pipeline `XGBRegressor` + `log1p(price)`, menghitung $R^2$, Adjusted $R^2$, MAE (Rupiah & log), RMSE (Rupiah & log), serta menyimpan artefak berversi (`house_price_xgb_v*.pkl` & `hasil_xgb_v*.pkl`).
 2. **Lifecycle Model di Web Admin (`app/blueprints/admin/routes.py`):**
-   - `POST /admin/retrain`: menjalankan `TrainingService.train_model()` dan merespons `201` (JSON) / flash success.
+   - `POST /admin/retrain`: menjalankan `TrainingService.train_model()` (mendukung form maupun JSON payload) dan merespons `201` (JSON) / flash success.
    - `POST /admin/switch-model/<uuid:model_id>`: menyinkronkan file pointer utama dan memanggil `MLService.reset_cache()`.
-   - `POST /admin/delete-model/<uuid:model_id>`: menghapus model standby non-utama (`v1.0.0` dan model aktif dilindungi), membersihkan artefak & dataset terkait, lalu merebuild `jakarta_house_master.csv`.
-3. **Pembersihan Data Dummy & Generalisasi UI (`dashboard.html`, `ml_service.py`, `predict/routes.py`, `market/routes.py`):**
-   - Menghapus nilai fallback statis di dashboard (`82.72%`, `Rp 1,06 Miliar`, latensi `118.0`) serta menyelaraskan metrik MAE/RMSE dinamis dalam skala Rupiah.
-   - `MLService.get_model()` kini membaca `model_file_path` dari model aktif di PostgreSQL, dan latensi dihitung murni (`max(elapsed_ms, 1)`).
+   - `POST /admin/delete-model/<uuid:model_id>`: menghapus model standby non-utama (`v1.0.0` dan model aktif dilindungi), membersihkan artefak & dataset terkait, lalu merebuild `jakarta_house_master.csv` (aman jika `jakarta_house_v3.csv` belum ada di server).
+3. **Pembersihan Data Dummy, Keamanan & Deployment (`dashboard.html`, `login.html`, `Dockerfile`, `ml_service.py`):**
+   - Menghapus nilai fallback statis di dashboard (`82.72%`, `Rp 1,06 Miliar`, latensi `118.0`), memperbaiki escaping Chart.js (`|tojson`), serta menghapus tombol auto-fill kredensial demo dari `login.html`.
+   - `MLService.get_model()` kini membaca `model_file_path` dari model aktif di PostgreSQL, memantau `_model_mtime` untuk sinkronisasi multi-worker Gunicorn, dan menghitung latensi murni (`max(elapsed_ms, 1)`).
+   - Menambahkan `curl` di `Dockerfile` untuk mendukung Healthcheck `/health` pada Coolify.
 4. **Pengujian Otomatis (`tests/test_admin_dataset.py`):**
-   - Menambahkan `test_admin_retrain_model_flow` dan `test_admin_delete_model_flow`.
+   - Menambahkan `test_admin_retrain_model_flow`, `test_admin_delete_model_flow`, dan fixture `ensure_retrain_dataset` agar seluruh 25 test lulus mandiri di CI tanpa dependensi CSV ter-commit.
 
 ---
 
