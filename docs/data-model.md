@@ -25,10 +25,11 @@ Basis data HousePrice terdiri dari **9 tabel relasional** yang terbagi ke dalam 
 |     password_hash : STR(255)|          |     password_hash : STR(255)|
 |     full_name     : STR(100)|          |     phone_number  : STR(20) |
 |     is_active     : BOOL    |          |     fcm_token     : TEXT    |
-|     created_at    : TIME    |          |     is_active     : BOOL    |
-|     updated_at    : TIME    |          |     created_at    : TIME    |
-+-----------------------------+          |     updated_at    : TIME    |
-   | 1         | 1         | 1           +-----------------------------+
+|     created_at    : TIME    |          |     token_version : INT     |
+|     updated_at    : TIME    |          |     is_active     : BOOL    |
++-----------------------------+          |     created_at    : TIME    |
+   | 1         | 1         | 1           |     updated_at    : TIME    |
+   |           |           |             +-----------------------------+
    |           |           |                | 1                   | 1
    | N         | N         | N              |                     |
    v           v           v                | N                   | N
@@ -85,6 +86,7 @@ Menyimpan data identitas, kredensial autentikasi *Strict Gate*, dan sesi akun pe
 | `password_hash` | `VARCHAR(255)` | `NOT NULL` | Hash sandi terenkripsi Bcrypt minimal 12 salt rounds | `$2b$12$7k9X...` |
 | `phone_number` | `VARCHAR(20)` | `NULLABLE` | Nomor telepon atau WhatsApp kontak pengguna | `081234567890` |
 | `fcm_token` | `TEXT` | `NULLABLE` | Token registrasi perangkat untuk push notification | `fM7sK_d92...` |
+| `token_version` | `INTEGER` | `NOT NULL`, Default `1` | Versi token sesi JWT pengguna untuk pencabutan token lintas worker saat logout (migrasi `c3d4e5f6a7b8`) | `1` |
 | `is_active` | `BOOLEAN` | `NOT NULL`, Default `TRUE` | Status keaktifan akun pengguna | `true` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu stempel registrasi akun | `2026-10-26 10:00:00+07` |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu stempel perubahan profil atau sandi | `2026-10-26 10:00:00+07` |
@@ -98,7 +100,7 @@ Menyimpan pesan notifikasi in-app, pengumuman tren properti, dan pembaruan siste
 | `user_id` | `UUID` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE` | Relasi akun pengguna penerima notifikasi | `f1bbcd22-4e1b-4df8-bb6d-9aa1cd621a01` |
 | `title` | `VARCHAR(150)` | `NOT NULL` | Judul pesan notifikasi | `Tren Harga Jakarta Barat Naik` |
 | `message` | `TEXT` | `NOT NULL` | Konten penjelasan detail pemberitahuan | `Harga properti Cengkareng naik 3.2% bulan ini.` |
-| `type` | `VARCHAR(50)` | `NOT NULL`, Default `'SYSTEM'` | Kategori pesan (`SYSTEM`, `MARKET_TREND`, `PRICE_ALERT`) | `MARKET_TREND` |
+| `type` | `VARCHAR(50)` | `NOT NULL`, Default `'SYSTEM'` | Kategori pesan (`SYSTEM`, `MARKET_UPDATE`, `MARKET_TREND`) | `MARKET_TREND` |
 | `is_read` | `BOOLEAN` | `NOT NULL`, Default `FALSE` | Status pesan telah dibaca oleh pengguna | `false` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu stempel notifikasi diterbitkan | `2026-10-26 11:30:00+07` |
 
@@ -251,6 +253,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     phone_number VARCHAR(20),
     fcm_token TEXT,
+    token_version INTEGER NOT NULL DEFAULT 1,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
