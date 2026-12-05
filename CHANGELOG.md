@@ -6,6 +6,20 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 
 ## [Unreleased]
 
+### Diperbarui (Backend ML, Web Admin Console, Keamanan & QA - Des 2026)
+- **Integrasi Fitur NJOP & Penyelarasan Pipeline XGBoost (`xgboost_pbl`):**
+  - Penambahan kolom `njop_per_m2` pada `master_locations` (migrasi `a1b2c3d4e5f6`), ekstraksi 42 kecamatan di 5 kota dan 47 entri statistik pasar dari `jakarta_house_v3.csv` (9.533 baris mentah → 8.887 baris bersih), serta kalkulasi `total_njop_land` (`land_area * njop/m2`) dengan performa aktif `R² = 88.74%` (`MAE = Rp 3,23 Miliar`).
+  - Penyelarasan preprocessing `TrainingService` dan `MLService` dengan notebook `xgboost_pbl`: normalisasi spasi & penyamaan `'Setiabudi'` $\rightarrow$ `'Setia Budi'`, imputasi median sebelum `drop_duplicates()`, serta `OneHotEncoder(handle_unknown="ignore")`.
+  - Penambahan proteksi `_parse_split_ratio()` (`0.05 <= test_size <= 0.50`) dan guard pembagian nol `Adjusted R²` pada dataset berukuran kecil.
+- **Peningkatan Web Admin Console (`/admin`):**
+  - Penambahan checkbox **Gabungkan dengan data lama** pada form unggah CSV (mode gabung `<awal>+<baru>.csv` sekaligus menghapus pecahan sementara vs mode latih dataset baru saja).
+  - Staging sementara saat unggah CSV (`tempfile.TemporaryDirectory`) agar berkas gagal validasi atau `< 20` baris ditolak dan tidak masuk ke `uploads/datasets/`.
+  - Sinkronisasi `dataset_metadata` (upsert unik per `file_name`, pembersihan metadata yatim di dashboard, penghapusan menyeluruh metadata & artefak non-utama saat `delete-model`), pengurutan model berdasarkan versi numerik semantik (`v1.0.0 .. v1.10.0`), toast alert *auto-dismiss*, modal konfirmasi hapus Dark Zinc, dan Live Workbench kosong tanpa nilai bawaan.
+- **Penguatan Keamanan, Skema DB, Docker & Test Suite:**
+  - Penambahan proteksi **CSRF sesi** pada seluruh form POST admin, pembatasan `/admin/logout` khusus `POST`, sanitasi `|tojson` pada `Chart.js`, anti-DOM-XSS pada dropdown kecamatan (`textContent`), serta *double-submit lock*.
+  - Validasi ketat `POST /api/v1/predict` (menolak `bool`, `NaN`/`Infinity`, panjang `city`/`district` $> 50$ karakter) dan `POST/PUT /api/v1/auth/*` (validasi email & panjang nama/telepon).
+  - Penambahan constraint `UNIQUE` pada `ml_models.version` (migrasi `b2c3d4e5f6a7`), penambahan bind mount `./uploads:/app/uploads` di `docker-compose.yml`, serta ekspansi test suite `pytest` menjadi **36 pengujian otomatis lulus 100%**.
+
 ### Ditambahkan (Added - Backend Flask Sprint 1 / Milestone 1 Foundation)
 - **Inisialisasi Arsitektur Flask Application Factory:**
   - Setup modularitas backend berbasis `create_app()` pada `app/__init__.py`.

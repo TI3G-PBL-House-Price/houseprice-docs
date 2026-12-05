@@ -222,9 +222,10 @@ paths:
       summary: Eksekusi inferensi estimasi harga rumah (Strict Gate Protected)
       description: >
         Menerima parameter fisik properti, mengekstrak user_id dari JWT token,
-        melakukan validasi skema masukan, mengeksekusi inferensi model Random Forest (.pkl),
+        melakukan validasi ketat (menolak bool, NaN/Inf, panjang wilayah > 50 karakter),
+        mengeksekusi inferensi XGBoost Pipeline (.pkl) dengan fitur NJOP,
         mencatat hasil komputasi ke tabel prediction_logs yang terikat ke user,
-        dan mengembalikan taksiran harga pasar beserta rentang batas wajarnya.
+        dan mengembalikan taksiran harga pasar beserta rentang batas wajarnya (+/- 10%).
       operationId: predictHousePrice
       security:
         - UserBearerAuth: []
@@ -438,10 +439,10 @@ paths:
     post:
       tags:
         - Administrative & Model Operations
-      summary: Memicu proses retraining model Machine Learning
+      summary: Memicu proses retraining model XGBoost
       description: >
-        Menjalankan pipeline pembersihan data, penanganan outlier berbasis IQR,
-        dan pelatihan ulang algoritma Random Forest menggunakan dataset terbaru.
+        Menjalankan pipeline normalisasi wilayah, imputasi median sebelum deduplikasi,
+        dan pelatihan ulang algoritma XGBoost Pipeline menggunakan dataset model aktif.
       operationId: triggerModelRetrain
       security:
         - AdminBearerAuth: []
@@ -451,34 +452,23 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-                - dataset_id
-                - test_size
               properties:
-                dataset_id:
+                split_ratio:
                   type: string
-                  format: uuid
-                  example: b1ffcd88-8d1c-4ef8-bb6d-7cc0ce491b22
-                test_size:
-                  type: number
-                  format: float
-                  minimum: 0.1
-                  maximum: 0.4
-                  default: 0.2
-                  example: 0.2
+                  default: "80:20"
+                  example: "80:20"
+                activate:
+                  type: boolean
+                  default: false
       responses:
-        '202':
-          description: Pelatihan model berhasil dijadwalkan dan sedang berjalan di latar belakang
+        '201':
+          description: Pelatihan model berhasil dieksekusi
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RetrainResponse'
-        '401':
-          description: Akses ditolak (token otentikasi admin tidak valid atau kedaluwarsa)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+        '302':
+          description: Redirect ke halaman login admin jika belum terautentikasi
 
 # ==============================================================================
 # COMPONENTS (SECURITY & SCHEMAS)
@@ -679,22 +669,26 @@ components:
       properties:
         city:
           type: string
-          description: Nama kota administrasi di DKI Jakarta
+          maxLength: 50
+          description: Nama kota administrasi properti
           example: Jakarta Barat
         district:
           type: string
+          maxLength: 50
           description: Nama kecamatan atau kawasan perumahan terdaftar
-          example: Citra Garden
+          example: Kebon Jeruk
         surface_area:
           type: number
           format: float
           minimum: 1
+          maximum: 999999.99
           description: Luas tanah properti dalam satuan meter persegi (m²)
           example: 250.0
         building_area:
           type: number
           format: float
           minimum: 1
+          maximum: 999999.99
           description: Luas fisik bangunan properti dalam satuan meter persegi (m²)
           example: 350.0
         bed:
@@ -754,7 +748,7 @@ components:
                   example: v1.0.0
                 algorithm:
                   type: string
-                  example: Random Forest Regressor
+                  example: XGBoost Pipeline
             performance:
               type: object
               properties:
@@ -907,9 +901,17 @@ components:
                 items:
                   type: string
                 example:
-                  - Citra Garden
-                  - Jelambar
-                  - Tanjung Duren
+                  - Cengkareng
+                  - Kebon Jeruk
+                  - Kembangan
+              njop_per_m2:
+                type: object
+                additionalProperties:
+                  type: number
+                  nullable: true
+                example:
+                  Cengkareng: 4605000.0
+                  Kebon Jeruk: 6195000.0
         message:
           type: string
           example: Master lokasi berhasil dimuat
@@ -924,19 +926,28 @@ components:
         data:
           type: object
           properties:
-            task_id:
+            model_id:
               type: string
               format: uuid
-              example: e4aaeb55-5f2b-4ef8-bb6d-0ff3fa724e55
-            status:
+              example: c2eedf77-7e2b-4ef8-bb6d-8dd1df502c33
+            version:
               type: string
-              example: PROCESSING
-            target_algorithm:
-              type: string
-              example: Random Forest Regressor
+              example: v1.1.0
+            r2_score:
+              type: number
+              example: 0.8874
+            mae_score:
+              type: number
+              example: 3227263334.64
+            rmse_score:
+              type: number
+              example: 16921114985.29
+            is_active:
+              type: boolean
+              example: false
         message:
           type: string
-          example: Proses pelatihan ulang model berhasil dipicu di latar belakang
+          example: Model v1.1.0 berhasil dilatih (R²=88.74%, status standby).
 
     # ---------------- Shared Responses ----------------
     BaseSuccessResponse:

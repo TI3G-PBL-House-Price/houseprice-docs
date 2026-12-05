@@ -71,10 +71,10 @@ Pemantauan artefak model machine learning dilakukan melalui tabel `ml_models` da
 +--------------------------------------------------------------------------+
 |                        DASHBOARD METRIK MODEL ML                         |
 +--------------------+--------------------+--------------------------------+
-| Versi Aktif:       | Koefisien R²:      | MAE: Rp 1.063.034.875          |
-| v1.0.0 (RF Reg)    | 0.8272 (Target: 0.8) | RMSE: Rp 1.808.105.786        |
+| Versi Aktif:       | Koefisien R²:      | MAE: Rp 3.227.263.335          |
+| v1.0.0 (XGBoost)   | 0.8874 (88.74%)    | RMSE: Rp 16.921.114.985        |
 +--------------------+--------------------+--------------------------------+
-| Status: AKTIF      | Algoritma: Ensemble Random Forest Regressor         |
+| Status: AKTIF      | Algoritma: XGBoost Pipeline (+ GridSearchCV)   |
 +--------------------------------------------------------------------------+
 ```
 
@@ -84,10 +84,10 @@ Pemantauan artefak model machine learning dilakukan melalui tabel `ml_models` da
 3. **Root Mean Squared Error (RMSE):** Menilai sensitivitas terhadap kesalahan prediksi berskala besar[cite: 1, 27].
 
 ### B. Prosedur Evaluasi Model Baru (Model Retraining Telemetry)
-Saat admin mengeksekusi *retrain* melalui Web Admin[cite: 23]:
-1. Sistem mencatat metadata eksekusi ke tabel `ml_models` dengan status `is_active = FALSE`[cite: 1].
-2. Dashboard menampilkan perbandingan metrik *side-by-side* antara model baru vs model aktif saat ini[cite: 23].
-3. Pergantian model aktif (`is_active = TRUE`) hanya dapat disetujui jika model baru menunjukkan nilai $R^2 \ge 0,80$ dan penurunan nilai MAE/RMSE[cite: 1, 27].
+Saat admin mengeksekusi unggah dataset atau *retrain* melalui Web Admin:
+1. Sistem menyimpan model baru ke tabel `ml_models` dengan status `is_active = FALSE` (*STANDBY*) tanpa menimpa artefak model aktif maupun `v1.0.0`.
+2. Dashboard mengurutkan daftar model berdasarkan versi numerik semantik (`v1.0.0 .. v1.x.0`) untuk membandingkan $R^2$, MAE (Rupiah), dan RMSE (Rupiah).
+3. Saat model baru diaktifkan (`Aktifkan`), sistem memperbarui `is_active = TRUE`, menyinkronkan ulang `master_locations` dan `market_statistics` sesuai dataset model tersebut, serta mereset cache in-memory `MLService`.
 
 ---
 
@@ -99,7 +99,7 @@ Untuk menjamin kepatuhan dan keamanan operasional, seluruh aktivitas perubahan k
 | :--- | :--- | :--- |
 | `id` | UUID | Identitas unik entri audit[cite: 1]. |
 | `admin_id` | UUID (FK) | Relasi ke akun administrator yang mengeksekusi tindakan (tabel `admins`)[cite: 1]. |
-| `action_type` | VARCHAR(50) | Kategori operasi: `UPLOAD_DATASET`, `RETRAIN_MODEL`, `SWITCH_MODEL`, `DELETE`[cite: 1]. |
+| `action_type` | VARCHAR(50) | Kategori operasi: `LOGIN_SUCCESS`, `LOGOUT`, `DATASET_UPLOAD`, `MODEL_RETRAIN`, `MODEL_SWITCH`, `MODEL_DELETE`. |
 | `module_name` | VARCHAR(50) | Modul internal yang mengalami perubahan (misal: `ML_REGISTRY`, `DATASET_MGR`)[cite: 1]. |
 | `description` | TEXT | Rincian deskripsi tindakan yang dijalankan (misal: *Mengaktifkan model RF v1.0.0*)[cite: 1]. |
 | `ip_address` | VARCHAR(45) | Alamat IP jaringan perangkat admin saat melakukan perubahan[cite: 1]. |

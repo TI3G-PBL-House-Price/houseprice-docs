@@ -109,7 +109,8 @@ Menyimpan referensi wilayah administratif legal di DKI Jakarta untuk sinkronisas
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `SERIAL` | `PRIMARY KEY`, Autoincrement | ID sekuensial wilayah | `1` |
 | `city` | `VARCHAR(50)` | `NOT NULL` | Nama kota administrasi di DKI Jakarta | `Jakarta Barat` |
-| `district` | `VARCHAR(50)` | `NOT NULL` | Nama kecamatan atau kawasan terdaftar | `Citra Garden` |
+| `district` | `VARCHAR(50)` | `NOT NULL` | Nama kecamatan atau kawasan terdaftar | `Cengkareng` |
+| `njop_per_m2` | `NUMERIC(18,2)` | `NULLABLE` | Median NJOP per $m^2$ (Rupiah) berdasarkan data wilayah | `4605000.00` |
 | `is_active` | `BOOLEAN` | `NOT NULL`, Default `TRUE` | Status ketersediaan wilayah pada form mobile | `true` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu data referensi ditambahkan | `2026-10-01 09:00:00+07` |
 
@@ -119,9 +120,9 @@ Mencatat riwayat berkas dataset CSV properti yang diunggah melalui Web Admin.
 | Nama Kolom | Tipe Data | Constraint / Validasi | Deskripsi & Tujuan | Contoh Data |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PRIMARY KEY`, Default `gen_random_uuid()` | Pengenal unik catatan dataset | `b1ffcd88-8d1c-4ef8-bb6d-7cc0ce491b22` |
-| `file_name` | `VARCHAR(255)` | `NOT NULL` | Nama asli berkas CSV fisik | `jakarta_house_v1.csv` |
-| `file_path` | `VARCHAR(500)` | `NOT NULL` | Path direktori penyimpanan berkas di server | `/uploads/datasets/jakarta_house_v1.csv` |
-| `total_records` | `INTEGER` | `NOT NULL`, Check `(total_records > 0)` | Total baris data properti di dalam berkas | `10000` |
+| `file_name` | `VARCHAR(255)` | `NOT NULL` | Nama asli berkas CSV fisik | `jakarta_house_v3.csv` |
+| `file_path` | `VARCHAR(500)` | `NOT NULL` | Path direktori penyimpanan berkas di server | `uploads/datasets/jakarta_house_v3.csv` |
+| `total_records` | `INTEGER` | `NOT NULL`, Check `(total_records > 0)` | Total baris data properti di dalam berkas | `9533` |
 | `file_size_bytes`| `BIGINT` | `NOT NULL` | Ukuran berkas CSV dalam satuan byte | `845620` |
 | `uploaded_by` | `UUID` | `NOT NULL`, `REFERENCES admins(id)` | Relasi ke akun admin pengunggah berkas | `a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu stempel unggah berkas | `2026-10-02 09:15:00+07` |
@@ -132,13 +133,13 @@ Menyimpan registri model regresi Machine Learning, metrik evaluasi, dan status v
 | Nama Kolom | Tipe Data | Constraint / Validasi | Deskripsi & Tujuan | Contoh Data |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PRIMARY KEY`, Default `gen_random_uuid()` | Pengenal unik artefak model ML | `c2eedf77-7e2b-4ef8-bb6d-8dd1df502c33` |
-| `model_name` | `VARCHAR(100)` | `NOT NULL` | Nama representatif algoritma model | `Random Forest Regressor` |
-| `version` | `VARCHAR(20)` | `NOT NULL` | Penomoran versi model | `v1.0.0` |
-| `model_file_path`| `VARCHAR(500)`| `NOT NULL` | Lokasi berkas serialisasi biner `.pkl` | `/models/rf_house_price_v1.pkl` |
-| `algorithm_type`| `VARCHAR(50)` | `NOT NULL` | Golongan algoritma (`Ensemble` atau `Linear`) | `Ensemble` |
-| `r2_score` | `NUMERIC(6,4)` | `NOT NULL`, Check `(r2_score <= 1.0)` | Skor koefisien determinasi evaluasi uji | `0.8272` |
-| `mae_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(mae_score >= 0)` | Nilai Mean Absolute Error dalam Rupiah | `1063034875.00` |
-| `rmse_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(rmse_score >= 0)`| Nilai Root Mean Squared Error dalam Rupiah | `1808105786.00` |
+| `model_name` | `VARCHAR(100)` | `NOT NULL` | Nama representatif model ML | `XGBRegressor (Utama)` |
+| `version` | `VARCHAR(20)` | `NOT NULL`, `UNIQUE` (`uq_ml_models_version`) | Penomoran versi model | `v1.0.0` |
+| `model_file_path`| `VARCHAR(500)`| `NOT NULL` | Lokasi berkas serialisasi biner `.pkl` | `models_artefacts/house_price_xgb_model.pkl` |
+| `algorithm_type`| `VARCHAR(50)` | `NOT NULL` | Golongan algoritma pipeline model | `XGBoost Pipeline` |
+| `r2_score` | `NUMERIC(6,4)` | `NOT NULL`, Check `(r2_score <= 1.0)` | Skor koefisien determinasi evaluasi uji | `0.8874` |
+| `mae_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(mae_score >= 0)` | Nilai Mean Absolute Error dalam Rupiah | `3227263334.64` |
+| `rmse_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(rmse_score >= 0)`| Nilai Root Mean Squared Error dalam Rupiah | `16921114985.29` |
 | `is_active` | `BOOLEAN` | `NOT NULL`, Default `FALSE` | Penanda model utama inferensi API | `true` |
 | `trained_by` | `UUID` | `NOT NULL`, `REFERENCES admins(id)` | Relasi admin yang melatih model | `a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu pelatihan model selesai | `2026-10-02 10:45:00+07` |
@@ -274,9 +275,11 @@ CREATE TABLE master_locations (
     id SERIAL PRIMARY KEY,
     city VARCHAR(50) NOT NULL,
     district VARCHAR(50) NOT NULL,
+    njop_per_m2 NUMERIC(18,2),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX ix_master_locations_city ON master_locations (city);
 CREATE INDEX idx_master_locations_lookup ON master_locations (city, is_active);
 
 -- 5. TABEL: dataset_metadata
@@ -294,7 +297,7 @@ CREATE TABLE dataset_metadata (
 CREATE TABLE ml_models (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     model_name VARCHAR(100) NOT NULL,
-    version VARCHAR(20) NOT NULL,
+    version VARCHAR(20) NOT NULL UNIQUE,
     model_file_path VARCHAR(500) NOT NULL,
     algorithm_type VARCHAR(50) NOT NULL,
     r2_score NUMERIC(6,4) NOT NULL CHECK (r2_score <= 1.0),

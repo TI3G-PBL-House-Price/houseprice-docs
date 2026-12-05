@@ -80,8 +80,8 @@ DB_PORT=5432
 DB_NAME=houseprice_db
 DB_USER=houseprice_admin
 DB_PASSWORD=kata_sandi_yang_dibuat_pada_langkah_2
-MODEL_PATH=models/rf_house_price_v1.pkl
-ALLOWED_ORIGINS=[https://admin.houseprice.id](https://admin.houseprice.id),http://localhost:3000
+MODEL_PATH=models_artefacts/house_price_xgb_model.pkl
+ALLOWED_ORIGINS=https://admin.houseprice.id,http://localhost:3000
 ```
 Klik **Deploy**. Backend Flask Anda sekarang aktif dan dapat diakses publik melalui HTTPS[cite: 41]!
 
@@ -94,35 +94,25 @@ Template ini digunakan untuk menjalankan seluruh ekosistem backend dan basis dat
 ### A. Berkas `Dockerfile` (Backend Flask)
 Simpan berkas ini di root repositori `houseprice-backend-ml`:
 ```dockerfile
-# Menggunakan base image resmi Python yang stabil dan ramping
-FROM python:3.10-slim
-
-# Mencegah Python membuat berkas .pyc dan memastikan output log terkirim langsung
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+FROM python:3.13-slim
 
 WORKDIR /app
 
-# Instalasi dependensi sistem untuk kompilasi psycopg2
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Salin dan pasang paket pustaka Python
-COPY requirements.txt /app/
+COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-# Salin seluruh kode sumber aplikasi
-COPY . /app/
+COPY . .
 
-# Port operasional WSGI
 EXPOSE 5000
 
-# Eksekusi server produksi menggunakan Gunicorn (4 Worker threads)
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--timeout", "120", "wsgi:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "3", "--timeout", "120", "run:app"]
 ```
 
 ### B. Berkas `docker-compose.yml`
@@ -131,20 +121,18 @@ Simpan berkas ini di root repositori `houseprice-backend-ml`:
 version: '3.8'
 
 services:
-  # 1. Basis Data PostgreSQL
-  postgres:
+  db:
     image: postgres:15-alpine
-    container_name: houseprice-postgres
+    container_name: houseprice_postgres
     restart: always
     environment:
       POSTGRES_DB: ${DB_NAME:-houseprice_db}
       POSTGRES_USER: ${DB_USER:-houseprice_admin}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-houseprice_secret}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-houseprice_secret_pass}
+    ports:
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./migrations/init.sql:/docker-entrypoint-initdb.d/init.sql
-    ports:
-      - "5432:5432"
     networks:
       - houseprice-net
     healthcheck:
@@ -153,20 +141,21 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Layanan Backend Flask & Model ML
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: houseprice-backend
+    container_name: houseprice_backend
     restart: always
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
     env_file:
       - .env
+    environment:
+      - DB_HOST=db
     volumes:
-      - ./models:/app/models
+      - ./models_artefacts:/app/models_artefacts
       - ./uploads:/app/uploads
     ports:
       - "5000:5000"
