@@ -46,8 +46,8 @@ Kebocoran kunci rahasia (*secret keys*) dan kredensial basis data merupakan risi
   DB_PASSWORD=masukkan_password_aman_disini
 
   # ML Inference Configuration
-  MODEL_PATH=models/rf_house_price_v1.pkl
-  ALLOWED_ORIGINS=[https://admin.houseprice.id](https://admin.houseprice.id),[https://api.houseprice.id](https://api.houseprice.id)
+  MODEL_PATH=models_artefacts/house_price_xgb_model.pkl
+  ALLOWED_ORIGINS=https://admin.houseprice.id,https://api.houseprice.id
   ```
 
 ---
@@ -65,7 +65,9 @@ Sistem mengelola dua entitas pengguna terpisah (`admins` dan `users`) dengan sta
 3. **Pencegahan Serangan SQL Injection:**
    * Seluruh operasi kueri basis data menuju PostgreSQL wajib menggunakan *Parameterized Queries* atau Object-Relational Mapping (SQLAlchemy) yang terisolasi.
    * Konkatenasi string mentah (*raw string formatting*) pada query SQL dilarang tanpa pengecualian.
-4. **Pencatatan Audit Administratif (*Audit Logging*):**
+5. **Keamanan Web Admin Console (CSRF, POST Logout, Anti-XSS, Staging):**
+   * Seluruh form POST pada `/admin` wajib menyertakan token CSRF berbasis sesi (`_csrf_token`), dan endpoint `/admin/logout` hanya menerima metode `POST`.
+   * Seluruh keluaran data dinamis pada `Chart.js` dan dropdown kecamatan disanitasi (`|tojson` dan DOM `textContent`), serta berkas CSV unggahan divalidasi di folder staging sementara sebelum disimpan ke `uploads/datasets/`.
    * Setiap aktivitas kritis di Web Admin (unggah dataset CSV baru, eksekusi retraining model, aktivasi versi model baru) dicatat secara otomatis ke tabel `system_audit_logs`.
    * Atribut pencatatan mencakup: `admin_id`, `action_type`, `module_name`, `description`, `ip_address`, dan `user_agent` untuk menjamin prinsip *non-repudiation*.
 

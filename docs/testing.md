@@ -152,6 +152,12 @@ Pengujian integrasi dijalankan menggunakan **Postman Collection Runner** dengan 
 | **Notifikasi** | `GET /api/v1/notifications` | Header Bearer valid | `200 OK` | Menampilkan array pesan notifikasi beserta `unread_count`. |
 | **Notifikasi** | `PATCH /notifications/:id/read`| ID notifikasi milik Pengguna B diakses oleh A | `404 Not Found` | Proteksi IDOR berhasil, mencegah manipulasi pesan antar-pengguna. |
 
+### Otomasi Pengujian Backend (`pytest` — 36 Test Cases Lulus 100%)
+Selain Postman Runner, repositori backend menjalankan **36 kasus uji otomatis `pytest`** (lokal & GitHub Actions CI):
+* **`tests/test_admin_dataset.py` (16 uji):** Dashboard & Dataset Manager, unggah CSV valid/biner/ilegal, mode gabung (`<awal>+<baru>.csv`) vs data baru saja, sinkronisasi lokasi & metadata yatim (`dataset_metadata`), urutan versi numerik semantik (`v1.0.0 .. v1.10.0`), penolakan staging CSV `< 20` baris tanpa masuk `uploads/datasets/`, normalisasi wilayah + imputasi median sebelum deduplikasi, proteksi CSRF sesi & `/admin/logout` khusus `POST`, serta guard `_parse_split_ratio` & `Adjusted R²`.
+* **`tests/test_predict_api.py` (6 uji):** Penolakan tanpa JWT (`401`), validasi skema (`400`), penolakan `bool`, `NaN`/`Inf`, & panjang wilayah `> 50` karakter, batas toleransi $\pm 10\%$, latensi $< 1.500$ ms, serta isolasi riwayat pengguna.
+* **`tests/test_auth_api.py` (4 uji), `tests/test_market_api.py` (4 uji), `tests/test_notifications_and_profile_api.py` (6 uji):** Registrasi, login JWT, profil, `fcm_token`, logout, lokasi + `njop_per_m2`, statistik pasar, notifikasi, serta `/health`.
+
 ---
 
 ## 6. Pengujian Pengalaman Pengguna (Usability & Responsiveness)

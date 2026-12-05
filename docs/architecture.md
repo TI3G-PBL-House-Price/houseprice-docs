@@ -151,28 +151,29 @@ Setiap permintaan estimasi harga yang dikirim dari klien mobile diproses melalui
          v
   +--------------------------------------------------------------------------+
   | [ Input Validation Gateway ]                                             |
-  | - Validasi tipe data & format JSON menggunakan Marshmallow / Pydantic    |
-  | - Pengecekan batas nilai ekstrem (surface_area >= 1, building_area >= 1)  |
-  | - Pengecekan keberadaan lokasi pada tabel `master_locations`             |
+  | - Validasi tipe & batas (1 <= surface_area, building_area <= 999999.99)  |
+  | - Tolak boolean, NaN/Inf, serta city/district melebihi 50 karakter       |
   +--------------------------------------------------------------------------+
          | (Lolos Validasi Skema)
          v
   +--------------------------------------------------------------------------+
   | [ Feature Transformation Pipeline ]                                      |
-  | - One-Hot Encoding fitur wilayah (city, district) via encoder map        |
-  | - Feature Scaling numerik menggunakan StandardScaler yang tersimpan      |
+  | - Normalisasi lokasi (strip() & 'Setiabudi' -> 'Setia Budi')             |
+  | - Ambil njop/m2 (master_locations / fallback) & hitung total_njop_land   |
+  | - ColumnTransformer: OneHotEncoder(handle_unknown='ignore') + passthrough|
   +--------------------------------------------------------------------------+
-         | (Matriks Fitur Siap Inferensi)
+         | (9 Fitur -> Matriks Encoded Siap Inferensi)
          v
   +--------------------------------------------------------------------------+
   | [ Model Execution Engine ]                                               |
-  | - Model Random Forest Regressor aktif (.pkl) memproses inferensi         |
-  | - Kalkulasi rentang toleransi harga wajar (Lower Bound s/d Upper Bound)   |
+  | - Model XGBoost Pipeline aktif (.pkl) memprediksi log1p(price)           |
+  | - Konversi balik ke Rupiah (np.expm1) & rentang toleransi (+/- 10%)      |
+  | - Graceful fallback ke statistik harga/m² jika berkas .pkl absen         |
   +--------------------------------------------------------------------------+
          | (Nilai Estimasi Dihasilkan)
          v
   +--------------------------------------------------------------------------+
-  | [ Async DB Logger & Response Dispatcher ]                                |
+  | [ DB Logger & Response Dispatcher ]                                      |
   | - Simpan masukan fisik, nominal hasil, latensi, IP, serta `user_id`      |
   |   secara relasional ke tabel `prediction_logs`                           |
   | - Kembalikan status HTTP 200 OK dengan JSON payload standar ke Mobile    |
@@ -187,34 +188,40 @@ Setiap permintaan estimasi harga yang dikirim dari klien mobile diproses melalui
 
 ## 4. Alur Manajemen & Retraining Model ML (Admin Pipeline)
 
-Sistem menyediakan alur pembaruan model secara terprogram melalui antarmuka Web Admin:
+Sistem menyediakan alur pembaruan model secara terprogram melalui antarmuka Web Admin (dilindungi sesi admin + CSRF token):
 
 ```
-  [ Web Admin ] ---> Unggah CSV Baru ---> Validasi Skema & Simpan Metadata
+  [ Web Admin ] ---> Unggah CSV Baru (Staging Sementara)
                             |
                             v
-                  Pembersihan Duplikat & Imputasi Nilai Kosong
+                  Validasi Biner/Encoding, Skema Kolom, & Normalisasi Wilayah
                             |
                             v
-                  Pemfilteran Outlier Berbasis IQR (Harga & Luas)
+                  Mode: Gabung Data Aktif (<awal>+<baru>.csv) / Baru Saja
                             |
                             v
-                  Pemisahan Data (80% Train, 20% Test Split)
+                  Imputasi Median (land_area, building_area) -> Deduplikasi
                             |
                             v
-                  Pelatihan Ulang Model Regresi (Random Forest)
+                  Cek Minimal 20 Baris (Gagal = Tolak & Tidak Masuk uploads/)
                             |
                             v
-                  Evaluasi Metrik Uji (Hitung R², MAE, RMSE)
+                  Hitung total_njop_land & Pemisahan Data (default 80:20)
                             |
                             v
-                  Simpan Entri Model ke `ml_models` (Status Nonaktif)
+                  Pelatihan Model XGBoost Pipeline (Target log1p(price))
                             |
                             v
-  [ Web Admin ] <--- Tampilkan Komparasi Metrik (Model Baru vs Model Aktif)
+                  Evaluasi Metrik Uji (R², Adj R², MAE & RMSE dalam Rp/Log)
+                            |
+                            v
+                  Simpan Artefak Versi Baru (.pkl) ke `ml_models` (STANDBY)
+                            |
+                            v
+  [ Web Admin ] <--- Tampilkan Tabel Model Urut Versi Semantik (v1.0.0 .. v1.x.0)
                             | (Admin Menyetujui Pengaktifan)
                             v
-                  Perbarui `is_active = TRUE` & Muat Ulang File .pkl
+                  Perbarui `is_active = TRUE`, Sinkronisasi Lokasi & Reset Cache
                             |
                             v
                   Catat Jejak Operasi ke `system_audit_logs`
