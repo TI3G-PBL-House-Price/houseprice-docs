@@ -6,6 +6,20 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 
 ## [Unreleased]
 
+### Keamanan (Security Hardening — 2026-12-05)
+
+> Dikerjakan pada branch `fix/security-hardening` — 2026-12-05 (@abdulrahmanhanif)
+
+- **Penghapusan Kredensial Hardcoded (`seed.py`, `README.md`, `.env.example`):** `seed.py` kini membaca `SEED_ADMIN_PASSWORD` dan flag opsional `SEED_DEMO_USERS=true` (`SEED_USER_PASSWORD`) dari environment variable tanpa menyertakan sandi bawaan di kode.
+- **Perintah Flask CLI `flask reset-admin-password` (`app/__init__.py`):** mendukung opsi `--identity <username/email>` maupun `--all` untuk merotasi password akun admin di produksi/lokal secara aman.
+- **Config Fail-Fast, Cookie, ProxyFix & Headers (`app/config.py`, `app/__init__.py`):**
+  - Menolak startup di lingkungan `FLASK_ENV=production` jika `SECRET_KEY` atau `JWT_SECRET_KEY` belum diset unik, berbeda satu sama lain, dan minimal 32 karakter.
+  - Mengaktifkan `MAX_CONTENT_LENGTH` (default 16 MB + error handler JSON/Flash HTTP `413`), flag cookie `HttpOnly`/`SameSite=Lax`/`Secure` (di produksi), durasi sesi admin 8 jam, `ProxyFix`, serta header `X-Content-Type-Options`, `X-Frame-Options`, dan `Referrer-Policy`.
+- **In-Memory Rate Limiting (`app/middlewares/rate_limit.py`):** membatasi frekuensi permintaan pada `/admin/login` (10/menit), `/api/v1/auth/login` (15/menit), `/api/v1/auth/register` (10/jam), dan `/api/v1/predict` (60/menit) tanpa dependensi eksternal.
+- **Hardening Sesi, Validasi & Sanitasi Error:** memverifikasi `is_active=True` di DB pada `@admin_login_required`, merotasi sesi/CSRF saat admin login, mencabut token JWT lama (`token_version += 1`) saat ganti kata sandi di `PUT /api/v1/auth/profile`, memperketat batas panjang/tipe password (`<= 72` karakter) & `fcm_token`, menyembunyikan detail pengecualian internal `str(e)` dari respons client, serta menambahkan `.dockerignore`.
+
+---
+
 ### Diperbarui (Updated - Sinkronisasi Mobile-Backend, Notifikasi In-App & Keamanan JWT Revocation)
 
 > Dikerjakan pada branch `feat/backend-mobile-sync` — 2026-12-05 (@abdulrahmanhanif)
@@ -124,7 +138,7 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
   - Pembuatan model data relasional lengkap pada `app/models/` (`admins`, `users`, `notifications`, `master_locations`, `dataset_metadata`, `ml_models`, `market_statistics`, `prediction_logs`, `system_audit_logs`) sesuai `docs/docs/data-model.md`.
   - Pembentukan berkas migrasi awal Alembic (`migrations/versions/e70def023971_create_initial_9_tables.py`) lengkap dengan tipe UUID native, *foreign keys*, *composite indexes*, *check constraints*, dan *partial index* `idx_ml_models_active`.
 - **Eksekusi Database Seeder Mandiri (`seed.py`):**
-  - Pengisian otomatis seluruh 9 tabel PostgreSQL: 1 akun super admin (`admin_hanif` / `Admin123!`), 3 pengguna mobile sampel, 46 master lokasi wilayah DKI Jakarta, 9 data agregasi statistik pasar, 1 metadata dataset primer (10.000 baris), 2 model ML (Random Forest v1.0.0 aktif $R^2=82.72\%$ & Linear v0.9.0 standby), telemetri prediksi, notifikasi, dan jejak audit.
+  - Pengisian otomatis seluruh 9 tabel PostgreSQL: akun admin resmi tim (kredensial diatur via environment variable), pengguna mobile sampel (opsional di lokal/CI), master lokasi wilayah DKI Jakarta, agregasi statistik pasar, metadata dataset, model ML, telemetri prediksi, notifikasi, dan jejak audit.
 - **Implementasi Strict Gate Authentication & Penyelarasan Kontrak OpenAPI 3.0:**
   - Hashing kata sandi Bcrypt minimal 12 putaran (`rounds=12`).
   - Penerbitan dan validasi token JWT berbasis algoritma HS256 dengan masa aktif 7 hari.

@@ -31,10 +31,14 @@
    - `docs/docs/api/openapi.yaml` disinkronkan ke host produksi `https://api.houseprice.me/api/v1`.
 
 ### Langkah Wajib Setelah Deploy / Pull
-Karena terdapat penambahan kolom `users.token_version` pada migrasi `c3d4e5f6a7b8`, jalankan migrasi basis data sebelum atau segera setelah container backend aktif:
-```bash
-flask db upgrade
-```
+1. Karena terdapat penambahan kolom `users.token_version` pada migrasi `c3d4e5f6a7b8`, jalankan migrasi basis data sebelum atau segera setelah container backend aktif:
+   ```bash
+   flask db upgrade
+   ```
+2. **Keamanan & Environment Variables Produksi (`fix/security-hardening`):**
+   - Pastikan `FLASK_ENV=production`, serta `SECRET_KEY` dan `JWT_SECRET_KEY` terisi **dua string acak berbeda** (masing-masing minimal 32 karakter) — aplikasi akan menolak menyala (*fail-fast*) jika keduanya masih default/lemah.
+   - `seed.py` kini membaca password dari `SEED_ADMIN_PASSWORD` dan hanya mengisi akun user demo bila `SEED_DEMO_USERS=true` (+ `SEED_USER_PASSWORD`); biarkan `SEED_DEMO_USERS=false` di produksi.
+   - Gunakan `flask reset-admin-password --identity <username>` (atau `--all`) di terminal container untuk merotasi password akun admin tanpa menyentuh SQL manual.
 
 ---
 
