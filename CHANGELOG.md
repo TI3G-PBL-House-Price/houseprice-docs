@@ -6,6 +6,36 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 
 ## [Unreleased]
 
+### Diperbarui (Updated - Sinkronisasi Mobile-Backend, Notifikasi In-App & Keamanan JWT Revocation)
+
+> Dikerjakan pada branch `feat/backend-mobile-sync` — 2026-12-05 (@abdulrahmanhanif)
+
+#### Keamanan Sesi JWT Lintas Worker (`BE-08`)
+- **Penambahan kolom `token_version`** (`INTEGER NOT NULL DEFAULT 1`) pada tabel `users` (`app/models/user.py`) beserta migrasi Alembic `migrations/versions/c3d4e5f6a7b8_add_token_version_to_users.py` (`down_revision = 'b2c3d4e5f6a7'`).
+- **`generate_access_token()`** (`app/utils/jwt_helper.py`): menyertakan claim `jti` (UUIDv4) dan `token_version` di setiap token JWT HS256.
+- **`@token_required`** (`app/middlewares/auth_guard.py`): memverifikasi kesesuaian `token_version` payload JWT terhadap nilai `users.token_version` di PostgreSQL dan menolak token lama dengan HTTP `401` (`error_code: "TOKEN_REVOKED"`).
+- **`POST /api/v1/auth/logout`** (`app/blueprints/auth/routes.py`): menaikkan `token_version` pengguna dan menghapus `fcm_token` sehingga sesi dicabut seketika pada seluruh worker Gunicorn.
+
+#### Layanan Notifikasi In-App, Filter & Konsol Broadcast (`BE-01`, `BE-02`, `BE-03`)
+- **Penambahan `NotificationService`** (`app/services/notification_service.py`) untuk pembuatan notifikasi individual (`create_notification`) dan siaran ke seluruh pengguna aktif (`broadcast_notification`) beserta pembungkus fail-safe (`safe_create_notification`, `safe_broadcast_notification`).
+- **Pemicu Otomatis (`BE-01`, `BE-02`)**:
+  - Notifikasi sambutan otomatis (*welcome notification*) secara atomik saat `POST /api/v1/auth/register`.
+  - Notifikasi pencapaian prediksi pertama (`PredictionLog.count == 1`) setelah `POST /api/v1/predict`.
+  - Broadcast otomatis ke pengguna mobile aktif saat admin mengunggah dataset baru (`/admin/dataset/upload`), melatih ulang model (`/admin/retrain`), atau mengalihkan model aktif (`/admin/switch-model/<model_id>`).
+- **Endpoint Notifikasi & Konsol Admin (`BE-03`)**:
+  - `GET /api/v1/notifications`: mendukung query opsional `?unread_only=true` (atau `1`/`yes`) sembari tetap mempertahankan `unread_count` total.
+  - `PATCH /api/v1/notifications/read-all` *(Baru)*: menandai seluruh notifikasi belum dibaca milik pengguna aktif menjadi terbaca dan mengembalikan `updated_count`.
+  - `POST /admin/notifications/broadcast` *(Baru)* + panel form terproteksi CSRF pada `app/templates/admin/dashboard.html` untuk mengirim pengumuman (`MARKET_UPDATE`, `SYSTEM`, `MARKET_TREND`) lengkap dengan pencatatan `SystemAuditLog` (`NOTIFICATION_BROADCAST`).
+
+#### Riwayat Prediksi, Konsistensi Validasi & Kontrak OpenAPI (`BE-04`, `BE-05`, `BE-06`)
+- **`GET /api/v1/predict/history`** (`BE-04`): menyertakan atribut `bed`, `bath`, `carport`, dan `model_version` pada setiap item riwayat (tanpa memutus field yang sudah ada; tetap menggunakan paginasi `?limit=&offset=` dan array `data: [...]`).
+- **Validasi Auth & Profil** (`BE-05`, `app/blueprints/auth/routes.py`): menambahkan `phone_number` pada payload respons `POST /api/v1/auth/register`, mengekstrak validator terpusat `_normalize_phone_number()`, menolak `full_name` kosong/hanya spasi pada `PUT /api/v1/auth/profile` (3–100 karakter), serta menormalisasi `phone_number` kosong menjadi `NULL`.
+- **Sinkronisasi `docs/api/openapi.yaml`** (`BE-06`): memperbarui URL server produksi menjadi `https://api.houseprice.me/api/v1`, mendokumentasikan `token_version` / `TOKEN_REVOKED`, `phone_number` pada respons registrasi, parameter `?unread_only`, `PATCH /notifications/read-all`, field riwayat `bed`/`bath`/`carport`/`model_version`, serta menyelaraskan deskripsi `/admin/retrain` ke XGBoost.
+- **Pengujian (`tests/`)**: memperbarui `tests/test_notifications_and_profile_api.py`, `tests/test_predict_api.py`, dan menambahkan `test_admin_broadcast_notification` pada `tests/test_admin_dataset.py`.
+- **Catatan Gelombang 3:** `BE-07` (BVA luas minimum 30 m²), `BE-09` (kalkulasi KPR/offer_price cloud), dan `BE-10` (push FCM Firebase) sengaja ditunda sesuai kesepakatan prioritas sprint.
+
+---
+
 ### Diperbarui (Updated - Real Retraining Pipeline, Hapus Model & Generalisasi UI)
 
 > Dikerjakan pada branch `fix/bugfixes-and-data-cleanup` — 2026-12-01 (@nurilhuda)

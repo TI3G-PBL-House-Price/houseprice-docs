@@ -11,7 +11,34 @@
 
 ---
 
-## 0. Pembaruan Terbaru: Real Retraining Pipeline, Hapus Model & Generalisasi UI (2026-12-01)
+## 0. Pembaruan Terbaru: Sinkronisasi Mobile-Backend & Keamanan Sesi JWT (2026-12-05)
+
+> [!IMPORTANT]
+> Rilis inkremental pada branch `feat/backend-mobile-sync` menuntaskan **Gelombang 1 (`BE-01`, `BE-02`)**, **Gelombang 2 (`BE-03`–`BE-06`)**, serta prioritas keamanan **Gelombang 3 (`BE-08`)**. Item `BE-07` (BVA 30 m²), `BE-09` (offer price / KPR cloud), dan `BE-10` (Firebase FCM push) sengaja ditunda.
+
+### Ringkasan Perubahan (`feat/backend-mobile-sync`)
+1. **Multi-Worker JWT Revocation (`BE-08`):**
+   - Kolom `token_version` (`INTEGER NOT NULL DEFAULT 1`) ditambahkan ke model `User` (`app/models/user.py`) lewat migrasi Alembic `c3d4e5f6a7b8_add_token_version_to_users.py`.
+   - `generate_access_token()` menyematkan `jti` dan `token_version`; `@token_required` memvalidasi kecocokan versi dan mengembalikan HTTP `401` (`error_code: "TOKEN_REVOKED"`) jika token sudah dicabut.
+   - `POST /api/v1/auth/logout` menaikkan `token_version` (+1) dan mengosongkan `fcm_token`.
+2. **NotificationService, Trigger Otomatis & Broadcast (`BE-01`, `BE-02`, `BE-03`):**
+   - `app/services/notification_service.py`: layanan terpusat untuk `create_notification` dan `broadcast_notification` ke seluruh `users` aktif.
+   - Trigger otomatis: notifikasi sambutan saat `POST /api/v1/auth/register`, notifikasi prediksi pertama (`PredictionLog.count() == 1`) pada `POST /api/v1/predict`, dan broadcast saat admin upload dataset, retrain model, atau switch model aktif.
+   - Endpoint baru `PATCH /api/v1/notifications/read-all`, filter opsional `GET /api/v1/notifications?unread_only=true`, serta `POST /admin/notifications/broadcast` (JSON/Form + CSRF protection pada `dashboard.html`).
+3. **Riwayat Prediksi, Validasi Profil & Kontrak OpenAPI (`BE-04`, `BE-05`, `BE-06`):**
+   - `GET /api/v1/predict/history` kini mengembalikan `bed`, `bath`, `carport`, dan `model_version` di setiap item array `data` (tetap menggunakan paginasi `?limit=20&offset=0`, **bukan** `?page=&per_page=`).
+   - `POST /api/v1/auth/register` mengembalikan field `phone_number`; `PUT /api/v1/auth/profile` menolak `full_name` hanya spasi (< 3 karakter non-spasi) dan menormalisasi `phone_number` kosong menjadi `NULL`.
+   - `docs/docs/api/openapi.yaml` disinkronkan ke host produksi `https://api.houseprice.me/api/v1`.
+
+### Langkah Wajib Setelah Deploy / Pull
+Karena terdapat penambahan kolom `users.token_version` pada migrasi `c3d4e5f6a7b8`, jalankan migrasi basis data sebelum atau segera setelah container backend aktif:
+```bash
+flask db upgrade
+```
+
+---
+
+## 0.1. Pembaruan Sebelumnya: Real Retraining Pipeline, Hapus Model & Generalisasi UI (2026-12-01)
 
 > [!IMPORTANT]
 > Endpoint `POST /admin/retrain` kini mengeksekusi **pelatihan ulang XGBoost nyata** melalui `app/services/training_service.py` (bukan lagi simulasi), lengkap dengan akumulasi dataset (`jakarta_house_master.csv`), versioning artefak, dan endpoint baru `POST /admin/delete-model/<model_id>`.
@@ -33,7 +60,7 @@
 
 ---
 
-## 0.1. Pembaruan Sebelumnya: Integrasi Model v2 + Dataset jakarta_house_v3 + NJOP (2026-11-19)
+## 0.2. Pembaruan Sebelumnya: Integrasi Model v2 + Dataset jakarta_house_v3 + NJOP (2026-11-19)
 
 > [!IMPORTANT]
 > Model ML telah diperbarui ke **v2.0.0** dengan dataset `jakarta_house_v3.csv` yang mengandung fitur NJOP.
