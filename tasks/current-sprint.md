@@ -7,11 +7,11 @@ Dokumen ini memuat fokus kerja, papan aktivitas kanban, target capaian, serta pe
 ## 1. Status & Realitas Repositori Terkini (Baseline Kondisi Riil)
 
 * **Repositori `ml-model-testing` (Fokus Utama ML):**
-  * Status: **Selesai (Eksperimen & Optimasi Hyperparameter Tuntas)**.
-  * Capaian: Telah menuntaskan komparasi multi-algoritma dan optimasi hyperparameter menggunakan `GridSearchCV`. Model terpilih resmi: **XGBoost Regressor (Tuned)** dengan performa testing $R^2 = 83.08\%$ (MAE = 0.2230, RMSE = 0.3350), melampaui ambang batas PRD ($\ge 80\%$). Artefak biner `house_price_xgb_model.pkl` dan berkas evaluasi `hasil_xgb.pkl` telah berhasil diekspor.
+  * Status: **Selesai (Eksperimen & Optimasi Hyperparameter Tuntas — Dataset v3 + NJOP)**.
+  * Capaian: Telah menuntaskan komparasi multi-algoritma dan optimasi hyperparameter menggunakan `GridSearchCV`. Model terpilih resmi: **XGBoost Regressor (Tuned) v2.0.0** dilatih pada `jakarta_house_v3.csv` (9.533 baris + fitur NJOP) dengan performa testing $R^2 = 88.93\%$ (MAE = 0.2466, RMSE = 0.3639, Adj. $R^2 = 88.58\%$), melampaui ambang batas PRD ($\ge 80\%$). Artefak biner `house_price_xgb_model.pkl` dan berkas evaluasi `hasil_xgb.pkl` telah diekspor dan diintegrasikan ke backend.
 * **Repositori `houseprice-backend-ml`:**
-  * Status: **Aktif (Model ML Produksi XGBoost Terintegrasi Penuh)**.
-  * Capaian: Arsitektur Flask Application Factory, skema 9 tabel PostgreSQL, integrasi model XGBoost v1.0.0 (`models_artefacts/house_price_xgb_model.pkl`), seeder dinamis `seed.py` (ekstraksi 254 wilayah & 259 statistik pasar dari 10.000 dataset riil dengan normalisasi kolom otomatis), Web Admin Console dinamis (waktu WIB, dropdown master, metrik riil), CI Pipeline GitHub Actions (`backend-ci.yml`), dan 23 test cases Pytest lulus 100%.
+  * Status: **Aktif (Model ML XGBoost + NJOP, Real Retraining & Sinkronisasi Kontrak Mobile + JWT Revocation)**.
+  * Capaian: Arsitektur Flask Application Factory, skema 9 tabel PostgreSQL (+ kolom `njop_per_m2` pada `master_locations` dan `token_version` pada `users`), **integrasi model XGBoost + NJOP**, **pipeline training ulang nyata (`TrainingService`)** dengan akumulasi dataset & artefak berversi, endpoint `POST /admin/retrain`, `switch-model` (dengan cache reset), `delete-model`, **`POST /admin/notifications/broadcast`**, **Notifikasi In-App otomatis + `PATCH /notifications/read-all` (`BE-01`–`BE-03`)**, pengayaan riwayat `bed`/`bath`/`carport`/`model_version` (`BE-04`), validasi auth/profil (`BE-05`), pencabutan JWT lintas worker via `token_version` (`BE-08`), sinkronisasi `openapi.yaml` (`BE-06`), migrasi Alembic `c3d4e5f6a7b8`, dan CI Pipeline GitHub Actions.
 * **Repositori `houseprice-mobile-app`:**
   * Status: **Selesai Slicing Fondasi & Re-Slicing Modul Baru**.
   * Progres: Slicing antarmuka awal (Beranda pasar, Form Spesifikasi Properti, Hasil Estimasi, dan Kalkulator KPR) telah selesai diimplementasikan[cite: 8, 9]. Namun, akibat penambahan requirement kritis dari dosen di pertengahan Sprint 1 (*Strict Gate Authentication*, Splash, Onboarding, Landing Page, Notifikasi, dan Profil), dibuka tugas *slicing* antarmuka lanjutan yang ditugaskan khusus kepada **@nurilhuda**[cite: 2, 8].
@@ -44,6 +44,8 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
 |                                     |                                         | [ML]  Eksperimen Model  |
 |                                     |                                         | [ML]  GridSearchCV Tuned|
 |                                     |                                         | [ML]  Export XGBoost.pkl|
+|                                     |                                         | [ML]  Dataset v3 + NJOP |
+|                                     |                                         | [ML]  Model v2 R2=88.9% |
 |                                     |                                         | [MOB] Init Flutter Repo |
 |                                     |                                         | [MOB] Slicing Beranda   |
 |                                     |                                         | [MOB] Slicing Form ML   |
@@ -69,7 +71,15 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
 |                                     |                                         | [BE]  XGBoost ML Pipeline|
 |                                     |                                         | [BE]  Dynamic DB Seeder |
 |                                     |                                         | [BE]  GitHub Actions CI |
+|                                     |                                         | [BE]  Model v2 + NJOP   |
+|                                     |                                         | [BE]  Dataset v3 Seed   |
+|                                     |                                         | [BE]  Alembic NJOP Migr |
+|                                     |                                         | [BE]  Real Retrain & Del|
+|                                     |                                         | [BE]  JWT Token Revocat |
+|                                     |                                         | [BE]  Notif Triggers&All|
+|                                     |                                         | [BE]  History&Auth Sync |
 |                                     |                                         | [QA]  API Pytest Suite  |
+|                                     |                                         | [DOC] OpenAPI & DB Sync |
 |                                     |                                         | [DOC] Handover Tech Doc |
 +---------------------------------------------------------------------------------------------------------+
 ```
@@ -126,6 +136,7 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
   * **[TASK-BE-09] ML Service Layer & Predict API (Selesai - PR #3 Merged):** Abstraksi `app/services/ml_service.py` untuk pemuatan model `.pkl`, kalkulasi toleransi wajar $\pm 10\%$, dan endpoint `POST /api/v1/predict` serta `GET /api/v1/predict/history`.
   * **[TASK-BE-10] User Profile & In-App Notifications API (Selesai):** Rute `PUT /api/v1/auth/profile`, `POST /api/v1/auth/fcm-token`, `POST /api/v1/auth/logout`, `GET /api/v1/notifications`, dan `PATCH /api/v1/notifications/<id>/read` lengkap dengan isolasi data antarakun dan perhitungan `unread_count`.
   * **[TASK-BE-11] Web Admin CSV Dataset Management (Selesai):** Modul unggah berkas CSV properti `jakarta_house_v1.csv`, kalkulasi metadata (`total_records` & `file_size_bytes`), pencatatan audit log (`DATASET_UPLOAD`), dan tab kelima dashboard dengan pratinjau tabel tabular 10 baris.
+  * **[TASK-BE-12] Sinkronisasi Mobile-Backend & Keamanan JWT (`BE-01`–`BE-06`, `BE-08`) (Selesai):** Penambahan `NotificationService` (welcome & first-prediction triggers, admin upload/retrain/switch & manual broadcast), filter `?unread_only` + `PATCH /api/v1/notifications/read-all`, pengayaan field riwayat (`bed`, `bath`, `carport`, `model_version`), konsistensi validasi profil + `phone_number` register, pencabutan JWT multi-worker via `users.token_version` (`c3d4e5f6a7b8`), serta sinkronisasi `docs/api/openapi.yaml` (`https://api.houseprice.me/api/v1`). Gelombang 3 (`BE-07`, `BE-09`, `BE-10`) dijadwalkan ulang pada iterasi berikutnya.
 
 #### D. Trek Penjaminan Mutu Perangkat Lunak (PMPL)
 * **Nurfinka Lailasari & Abdul Rahman Hanif Darmawan:**

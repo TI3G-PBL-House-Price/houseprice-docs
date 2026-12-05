@@ -11,7 +11,7 @@ info:
     email: hanif@houseprice.id
 
 servers:
-  - url: https://api.houseprice.id/api/v1
+  - url: https://api.houseprice.me/api/v1
     description: Production Server (Coolify Cloud Deployment)
   - url: http://localhost:5000/api/v1
     description: Local Development & Staging Server
@@ -194,7 +194,9 @@ paths:
         - Authentication & User Profile
       summary: Keluar dari sesi aplikasi mobile
       description: >
-        Menghapus sesi aktif pengguna pada level aplikasi dan mencabut token otentikasi.
+        Menghapus token FCM pengguna dan mencabut seluruh token JWT aktif di sisi server
+        secara multi-worker melalui peningkatan kolom `users.token_version`.
+        Token lama yang digunakan kembali setelah logout akan ditolak dengan HTTP 401 (`TOKEN_REVOKED`).
       operationId: logoutUser
       security:
         - UserBearerAuth: []
@@ -379,6 +381,14 @@ paths:
       operationId: getUserNotifications
       security:
         - UserBearerAuth: []
+      parameters:
+        - name: unread_only
+          in: query
+          required: false
+          description: Jika bernilai true/1, hanya mengembalikan notifikasi yang belum dibaca (`is_read = false`)
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Daftar notifikasi berhasil dimuat
@@ -432,6 +442,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /notifications/read-all:
+    patch:
+      tags:
+        - In-App Notifications
+      summary: Menandai seluruh notifikasi pengguna telah dibaca
+      description: >
+        Memperbarui atribut `is_read` menjadi `TRUE` untuk seluruh notifikasi belum dibaca milik pengguna aktif.
+      operationId: markAllNotificationsAsRead
+      security:
+        - UserBearerAuth: []
+      responses:
+        '200':
+          description: Seluruh notifikasi berhasil ditandai telah dibaca
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadAllNotificationsResponse'
+        '401':
+          description: Token otentikasi tidak valid atau telah dicabut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   # ============================================================================
   # ADMINISTRATIVE & MODEL OPERATIONS
   # ============================================================================
@@ -442,7 +476,8 @@ paths:
       summary: Memicu proses retraining model XGBoost
       description: >
         Menjalankan pipeline normalisasi wilayah, imputasi median sebelum deduplikasi,
-        dan pelatihan ulang algoritma XGBoost Pipeline menggunakan dataset model aktif.
+        pembersihan data dan normalisasi fitur NJOP, serta pelatihan ulang algoritma
+        XGBoost Pipeline menggunakan dataset model aktif.
       operationId: triggerModelRetrain
       security:
         - AdminBearerAuth: []
@@ -580,6 +615,10 @@ components:
             email:
               type: string
               example: budi.santoso@gmail.com
+            phone_number:
+              type: string
+              nullable: true
+              example: "081234567890"
             created_at:
               type: string
               format: date-time
@@ -781,6 +820,15 @@ components:
               district:
                 type: string
                 example: Citra Garden
+              bed:
+                type: integer
+                example: 3
+              bath:
+                type: integer
+                example: 2
+              carport:
+                type: integer
+                example: 1
               surface_area:
                 type: number
                 example: 100.0
@@ -790,6 +838,9 @@ components:
               predicted_price:
                 type: number
                 example: 1850000000.00
+              model_version:
+                type: string
+                example: v2.0.0
               created_at:
                 type: string
                 format: date-time
@@ -839,6 +890,22 @@ components:
         message:
           type: string
           example: Daftar notifikasi berhasil dimuat
+
+    ReadAllNotificationsResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            updated_count:
+              type: integer
+              example: 3
+        message:
+          type: string
+          example: Semua notifikasi berhasil ditandai telah dibaca
 
     # ---------------- Market & Locations Schemas ----------------
     MarketStatisticsResponse:
