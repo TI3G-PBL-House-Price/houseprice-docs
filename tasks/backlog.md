@@ -22,7 +22,7 @@ Repositori: `houseprice-mobile-app` (Kondisi saat ini: Inisialisasi arsitektur C
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **MOB-01** | Fondasi Arsitektur | Inisialisasi struktur Clean Architecture (`core/` & `features/`), konfigurasi tema global (`app_colors.dart`, `app_typography.dart`, `app_sizes.dart`), dan scaffold navigasi BottomNavigationBar. | M | Sprint 1 | Jasmine | **Done** |
 | **MOB-02** | Beranda (Fitur 1) | *Slicing* antarmuka Beranda dari desain UI: kartu statistik ringkasan pasar properti, tombol aksi cepat, dan daftar properti rekomendasi. | M | Sprint 1 | Jasmine | **Done** |
-| **MOB-03** | Form Input (Fitur 2) | *Slicing* form 7 spesifikasi properti (luas tanah min. 30 m², bangunan, kamar, carport, dropdown wilayah) dan validasi masukan lokal. | M | Sprint 1 | Hanif | **Done** |
+| **MOB-03** | Form Input (Fitur 2) | *Slicing* form 7 spesifikasi properti (luas tanah min. 1 m², bangunan, kamar, carport, dropdown wilayah) dan validasi masukan lokal. | M | Sprint 1 | Hanif | **Done** |
 | **MOB-04** | Core Networking (Fitur 2) | Integrasi REST API Client dan State Management (Provider/BLoC) untuk menghubungkan form mobile ke backend inferensi cloud. | M | Sprint 2 | Nuril | To Do |
 | **MOB-05** | Layar Hasil (Fitur 2 & 3) | Kartu nominal estimasi harga, rentang pasar wajar, ringkasan spesifikasi, evaluasi kewajaran, dan tombol tunggal **Hitung Ulang** (tombol simpan/bagikan ditiadakan). | M | Sprint 1 | Nurfinka & Nuril | **Done** |
 | **MOB-06** | Cek Kewajaran (Fitur 3) | Implementasi komponen input harga penawaran penjual di dalam Layar Hasil dan logika evaluasi status (*Murah, Wajar, Mahal* deviasi $\pm 10\%$). | M | Sprint 1 | Naufal | **Done** |
@@ -58,7 +58,7 @@ Keterlibatan lintas repositori
 
 | Kode Task | Modul / Fitur | Deskripsi Pekerjaan | Prioritas | Target | Penanggung Jawab | Status Riil |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **QA-01** | Uji Form Blackbox | Perancangan skenario uji dan eksekusi BVA (luas tanah min. 30 m²) serta EP pada form input properti mobile. | M | Sprint 1 | Jasmine | **To Do** |
+| **QA-01** | Uji Form Blackbox | Perancangan skenario uji dan eksekusi BVA (luas tanah min. 1 m²) serta EP pada form input properti mobile. | M | Sprint 1 | Jasmine | **To Do** |
 | **QA-02** | Uji Logika Bisnis | Verifikasi matematis kalkulasi bunga anuitas KPR, evaluasi rasio DSR OJK $\le 40\%$, dan formula deviasi kewajaran harga ($\pm 10\%$). | M | Sprint 2 | Naufal | **To Do** |
 | **QA-03** | Uji Integrasi & Latensi API | Pengujian otomatisasi endpoint backend via Pytest test suite (`test_admin_dataset.py`, `test_notifications_and_profile_api.py`, `test_predict_api.py`, `test_market_api.py`, `test_auth_api.py`) dengan 23 test cases 100% lulus, dan pengujian inferensi model latensi $< 1,5$ detik. | M | Sprint 2 | Hanif & Nurfinka | **Done (23 Test Cases Lulus 100%)** |
 | **QA-04** | Uji Pengalaman Pengguna | Pengujian Usability dan responsivitas layout visual pada perangkat fisik Android (bebas galat *overflow*). | M | Sprint 3 | Nuril | **To Do** |

@@ -92,7 +92,7 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
     * Splash Screen dengan timer otomatis 3 detik langsung mengarahkan ke Carousel Onboarding tanpa tombol masuk manual.
     * 3 kartu carousel edukasi proposisi nilai (Prediksi ML, Simulasi KPR, Evaluasi Pasar) dengan indikator titik (*dot indicators*) dan tombol Lewati/Mulai.
   * **[TASK-MOB-02] Slicing UI Landing Page & AppBar Action (Selesai):**
-    * Halaman pembuka informasi publik yang dapat diakses tanpa login, mempertahankan `BottomNavigationBar` (Beranda, Estimasi, KPR).
+    * Halaman pembuka informasi publik yang dapat diakses tanpa login, dengan 5 Tab `BottomNavigationBar` (Beranda, Estimasi, KPR, Notifikasi, Profil) serta kartu Akses Cepat (Prediksi Harga & Cek Kewajaran).
     * Tombol **"Masuk"** di AppBar pojok kanan atas di samping ikon riwayat khusus untuk pengguna yang belum login.
   * **[TASK-MOB-03] Slicing UI Formulir Login & Register Sesi Mandiri (Selesai):**
     * Formulir Login & Registrasi dengan styling rounded `#EFF2F7`, toggle penyamaran kata sandi, validasi visual, dan integrasi penyimpanan akun ke `AuthSession`.
@@ -102,7 +102,7 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
   * **[TASK-MOB-05] Proteksi Riwayat & Otomatisasi Pencatatan (Selesai):**
     * Akses bottom sheet riwayat diproteksi (*guard*): pengguna belum login dialihkan ke Login Page via SnackBar edukatif.
     * Riwayat kalkulasi mencatat secara otomatis (*auto-record*) setiap kali pengguna menekan tombol "Prediksi Harga" atau "Hitung Simulasi KPR" tanpa tombol simpan manual.
-  * **[TASK-MOB-06] Slicing UI Pusat Notifikasi & Profil Pengguna (To Do):**
+  * **[TASK-MOB-06] Slicing UI & Integrasi Pusat Notifikasi serta Profil Pengguna (Selesai):**
     * Membangun tampilan daftar pesan notifikasi in-app dan pengaturan profil pengguna.
 * **Jasmine Nasywa Nabilah:**
   * Mengonfigurasi aset gambar vektor dan palet warna baru pada `app_colors.dart` untuk modul autentikasi dan notifikasi[cite: 8, 9].
@@ -154,7 +154,7 @@ Sprint 1 difokuskan untuk menyelesaikan fondasi pada ketiga repositori serta men
 Sprint 1 dinyatakan tuntas dan siap dipresentasikan pada evaluasi Milestone 1 jika memenuhi parameter berikut[cite: 9]:
 1. **Model ML Terpilih & Terekspor:** Model regresi terbaik telah ditentukan dengan metrik $R^2 \ge 0,80$ dan berhasil diekspor menjadi berkas biner `.pkl` menggunakan `joblib`[cite: 9].
 2. **Kelengkapan Slicing Antarmuka Mobile:** Aplikasi Flutter berjalan lancar pada perangkat dengan alur navigasi lengkap:
-   * `Splash Screen` (Timer otomatis 3s) $\rightarrow$ `Onboarding Carousel` $\rightarrow$ `Landing Page` (Menu bawah Beranda, Estimasi, KPR dengan tombol Masuk di AppBar) $\rightarrow$ `Login / Register` (Sesi mandiri tanpa dummy).
+   * `Splash Screen` (Timer otomatis 3s) $\rightarrow$ `Onboarding Carousel` $\rightarrow$ `Landing Page` (5 Tab menu bawah: Beranda, Estimasi, KPR, Notifikasi, Profil dengan tombol Masuk di AppBar untuk tamu) $\rightarrow$ `Login / Register` (Sesi mandiri terhubung JWT + `FlutterSecureStorage`).
    * Layar Hasil Prediksi & KPR telah disederhanakan menggunakan tombol tunggal **"Hitung Ulang"** (`GradientButton`), dan pencatatan riwayat kalkulasi berjalan otomatis (*auto-record*) dengan proteksi login.
 3. **Validasi Formulir & Otomasi Pengujian Berfungsi:** Seluruh form (pendaftaran, login, dan spesifikasi properti) menolak masukan kosong atau tidak valid secara visual, serta seluruh pengujian otomatis Flutter dan backend Pytest lulus 100%.
 4. **Struktur Backend & DB Siap:** Repositori Flask telah terinisialisasi, skema 9 tabel PostgreSQL telah dimigrasikan & diisi seeder data, dashboard web admin operasional, dan API master data siap dikonsumsi[cite: 1, 2].

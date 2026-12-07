@@ -91,7 +91,7 @@ Penataan komponen masukan mengelompokkan input ke dalam kartu-kartu terpisah (*c
    * Field Jumlah Kamar Mandi (Prefix icon: Shower/Bak mandi)[cite: 8].
    * Field Kapasitas Garasi/Carport (Prefix icon: Mobil)[cite: 8].
 3. **Seksi 3: Dimensi Luas Tanah & Bangunan** (Header icon: Penggaris siku | Badge: "Metric (m²)")[cite: 8]
-   * Field Luas Tanah (Prefix icon: Bidang luas, Suffix: $m^2$, Subtext validasi: *"Min. 30 m²"*)[cite: 8].
+   * Field Luas Tanah (Prefix icon: Bidang luas, Suffix: $m^2$, Subtext validasi: *"Min. 1 m²"* selaras validasi API `surface_area >= 1`)[cite: 8].
    * Field Luas Bangunan (Prefix icon: Rumah, Suffix: $m^2$, Subtext validasi: *"Akumulasi seluruh lantai"*)[cite: 8].
 
 ### B. Layar Hasil Estimasi (`result_screen.dart`)
@@ -121,7 +121,7 @@ Menata susunan komponen hasil inferensi model ML dan evaluasi kelayakan harga pe
 | [ TOMBOL GRADASI NAVY-BLUE: Hitung Ulang ]                  |
 +-------------------------------------------------------------+
 ```
-*(Catatan: Tombol "Simpan" dan "Bagikan Estimasi Nilai" telah dihapus; sistem otomatis menyimpan setiap perhitungan ke riwayat kalkulasi pengguna saat tombol kalkulasi/prediksi ditekan).*
+*(Catatan: Tombol "Simpan" dan "Bagikan Estimasi Nilai" telah dihapus; `ResultPage` memakai tombol tunggal `GradientButton` "Hitung Ulang", dan sistem otomatis menyimpan setiap perhitungan ke riwayat kalkulasi pengguna saat tombol kalkulasi/prediksi ditekan).*
 
 ### C. Layar Hasil Simulasi KPR (`kpr_result_screen.dart`)
 * **Hero Angsuran:** Kartu gelap Navy dengan estimasi cicilan per bulan (`Rp 8.420.000 / bulan`).
@@ -187,7 +187,8 @@ lib/
     ├── prediction/
     │   └── presentation/screens/
     │       ├── predict_form_screen.dart
-    │       └── result_screen.dart     # Valuasi ML & Cek Kewajaran Harga
+    │       ├── cek_kewajaran_page.dart  # Akses cepat Cek Kewajaran dari Beranda
+    │       └── result_screen.dart       # Valuasi ML & Cek Kewajaran Harga
     ├── kpr/
     │   └── presentation/screens/
     │       ├── kpr_form_screen.dart   # Kalkulator input pembiayaan KPR
