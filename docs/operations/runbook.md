@@ -30,7 +30,7 @@ curl -i [https://api.houseprice.id/healthz](https://api.houseprice.id/healthz)
 {
   "status": "healthy",
   "database": "connected",
-  "active_model": "Random Forest Regressor v1.0.0",
+  "active_model": "XGBoost Regressor v2.0.0",
   "timestamp": "2026-10-20T11:00:00Z"
 }
 ```

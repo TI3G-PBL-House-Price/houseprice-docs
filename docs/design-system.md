@@ -1,203 +1,169 @@
 # Panduan Sistem Desain (Design System) - HousePrice
 
-Dokumen ini mendefinisikan spesifikasi visual, token desain, hierarki tipografi, penataan komponen antarmuka, serta standarisasi widget Flutter yang diselaraskan dengan arsitektur *Strict Gate Authentication*, 5 tab navigasi utama (Beranda, Prediksi, KPR, Notifikasi, Profil), alur Splash & Onboarding, serta tata kelola riwayat terintegrasi cloud[cite: 3, 8].
+Dokumen ini mendefinisikan spesifikasi visual, token desain adaptif (Light & Dark Mode), identitas logo resmi (**Roofline Analytics**), hierarki tipografi, komponen header seragam (`HousePriceAppBar`), penataan widget Flutter, serta sistem navigasi **5 Tab** (`Beranda`, `Estimasi`, `Kewajaran`, `KPR`, `Profil`).
 
 ---
 
-## 1. Fondasi Token Warna (Color Tokens)
+## 1. Identitas Visual & Logo Resmi (`HousePriceLogo`)
 
-Skema warna mengadopsi palet modern berlatar terang (*clean light theme*) dengan kontras tinggi, memanfaatkan perpaduan warna Midnight Navy dan Electric Blue gradasi[cite: 8].
+Aplikasi mobile dan web admin menggunakan monogram geometris **Konsep B — Roofline Analytics** pada grid vektor $64 \times 64$ (`lib/core/widgets/house_price_logo.dart` & `app/static/favicon.svg`), terdiri dari atap pelana tunggal di atas tiga batang komparasi bertingkat.
 
-```
-                                  PALET WARNA RESMI
-                                  
-  [ #0B192E ] Dark Navy (Primary)         [ #0A58CA ] Electric Blue (Accent)
-  [ #10B981 ] Success Green (Murah/Ideal) [ #EF4444 ] Alert Red (Mahal/Batas DSR)
-  [ #F4F7FA ] Background Canvas           [ #EFF2F7 ] Input Field Background
-  [ #E2E8F0 ] Border / Divider Line       [ #F59E0B ] Warning Amber (Notifikasi)
-```
-
-### A. Palet Warna Utama & Brand
-* **Primary Dark Navy (`#0B192E`):** Warna kontainer gelap, kartu grafik pasar pada Beranda, header navigasi, dan teks judul utama[cite: 8].
-* **Primary Blue Accent (`#0A58CA`):** Warna aksen interaktif, teks nominal hasil estimasi, tab aktif, dan penanda fokus form[cite: 8].
-* **Gradient Button Primary:** Gradasi horizontal linear dari Navy pekat ke Biru Royal (`#001D4A` $\rightarrow$ `#0A58CA`) untuk tombol *Call-to-Action* (CTA) pada Landing Page, Login, dan Submit Prediksi[cite: 8].
-* **App Canvas Background (`#F4F7FA`):** Warna latar belakang layar utama aplikasi[cite: 8].
-* **Card Container (`#FFFFFF`):** Latar belakang permukaan kartu informasi dengan radius 16px dan bayangan tipis (*elevation 1*)[cite: 8].
-* **Input Surface (`#EFF2F7`):** Latar belakang bidang isian teks, dropdown, dan input form autentikasi[cite: 8].
-* **Border & Inactive Stroke (`#E2E8F0`):** Garis pembatas kartu, *divider*, dan batas isian input saat tidak aktif[cite: 8].
-
-### B. Indikator Status & Semantik (Status Evaluation)
-Warna ini digunakan secara konsisten untuk lencana status evaluasi harga pasar, notifikasi, dan rasio finansial[cite: 8]:
-* **Murah / Nilai Baik / DSR Aman (`#10B981` / background `#E6F7F0`):** Menandai harga penawaran di bawah pasar wajar ($\Delta < -10\%$) serta rasio cicilan DSR kategori "Ideal" ($\le 40\%$)[cite: 8].
-* **Wajar / Sesuai Pasar (`#0A58CA` / background `#EBF3FF`):** Menandai harga penawaran yang berada dalam rentang toleransi pasar ($-10\% \le \Delta \le +10\%$)[cite: 8].
-* **Mahal / Di Atas Pasar (`#EF4444` / background `#FEE2E2`):** Menandai harga penawaran penjual yang melebihi batas toleransi ($\Delta > +10\%$) atau rasio cicilan yang melampaui batas aman finansial[cite: 8].
-* **Badge Notifikasi Belum Dibaca (`#EF4444`):** Titik merah penanda pesan baru pada ikon lonceng navigasi[cite: 2, 7].
-* **Notifikasi Tren & Sistem (`#0A58CA` / background `#EFF6FF`):** Menandai item kartu notifikasi pembaruan pasar atau model ML[cite: 2].
+### Varian `HousePriceLogoVariant`
+- **`badge`:** Lencana kotak membulat dengan latar gradasi Navy (`#001D4A` $\rightarrow$ `#0A58CA`) di Light Mode atau solid Navy (`#0B192E`) dengan border tipis aksen biru di Dark Mode. Digunakan pada `HousePriceAppBar`, `SplashPage`, dan `AuthHeader`.
+- **`markLight`:** Simbol vektor tanpa latar (`#0B192E` & aksen `#0A58CA`) untuk permukaan terang.
+- **`markDark`:** Simbol vektor tanpa latar (`#F8FAFC` & aksen `#3B82F6`) untuk permukaan gelap.
+- **Launcher Icon Android:** Vector drawable adaptif `android/app/src/main/res/drawable/ic_launcher_foreground.xml` dan set `mipmap-*/ic_launcher.png`.
 
 ---
 
-## 2. Tipografi (Typography)
+## 2. Fondasi Token Warna Adaptif (`AppColorPalette`)
 
-Aplikasi menggunakan jenis huruf **`Plus Jakarta Sans`** dengan hierarki ukuran dan ketebalan berikut[cite: 8]:
+Aplikasi mendukung **Mode Terang (Light)** dan **Mode Gelap (Dark)** melalui `ThemeExtension<AppColorPalette>` (`lib/core/theme/app_color_palette.dart`) yang dikelola oleh `ThemeController` (`Sistem`, `Terang`, `Gelap` tersimpan di `SharedPreferences`). Akses token di widget menggunakan `context.colors`.
+
+| Token | Light Mode (`AppColorPalette.light`) | Dark Mode (`AppColorPalette.dark`) | Kegunaan |
+| :--- | :---: | :---: | :--- |
+| `canvas` | `#F4F6FA` | `#09111F` | Latar belakang utama `Scaffold` |
+| `surface` | `#FFFFFF` | `#111C2E` | Kartu informasi, `AppBar`, `BottomNavigationBar` |
+| `surfaceMuted` | `#EFF2F7` | `#17243B` | Latar field input, dropdown, dan kontainer sekunder |
+| `border` | `#E2E8F0` | `#1E2E47` | Garis pembatas kartu, divider, dan border pasif |
+| `borderStrong` | `#CBD5E1` | `#2C4163` | Border tombol sekunder dan kontrol fokus |
+| `textPrimary` | `#0B192E` | `#F1F5F9` | Judul layar, label nilai utama, teks konten |
+| `textSecondary` | `#475569` | `#94A3B8` | Subjudul, label form, deskripsi pendukung |
+| `textHint` | `#64748B` | `#64748B` | Placeholder input dan ikon pasif |
+| `accent` / `accentBg` | `#0A58CA` / `#EBF3FF` | `#3B82F6` / `#172554` | Aksen interaktif, tab aktif, status *Wajar* |
+| `success` / `successBg` | `#059669` / `#E6F7F0` | `#34D399` / `#064E3B` | Status *Murah* ($\Delta < -10\%$), DSR *Aman* ($\le 40\%$) |
+| `danger` / `dangerBg` | `#DC2626` / `#FEE2E2` | `#F87171` / `#450A0A` | Status *Mahal* ($\Delta > +10\%$), error, badge unread |
+| `warning` / `warningBg` | `#D97706` / `#FEF3C7` | `#FBBF24` / `#451A03` | Peringatan risiko DSR / notifikasi perhatian |
+| `heroStart` $\rightarrow$ `heroEnd` | `#0B192E` $\rightarrow$ `#132C52` | `#0F1E36` $\rightarrow$ `#162B4D` | Gradasi kartu hero Beranda & Hasil KPR |
+
+- **Gradient Button Primary (`GradientButton`):** Gradasi horizontal `#001D4A` $\rightarrow$ `#0A58CA` (Light) atau `#0A58CA` $\rightarrow$ `#2563EB` (Dark) dengan teks putih.
+
+---
+
+## 3. Tipografi (`AppTypography`)
+
+Aplikasi menggunakan jenis huruf **`Plus Jakarta Sans`** (`google_fonts` / `lib/core/constants/app_typography.dart`):
 
 | Tipe Gaya Teks | Ukuran | Bobot (*Weight*) | Penerapan pada Layar |
-| :--- | :--- | :--- | :--- |
-| **Display Nominal** | 30sp | ExtraBold (`w800`) | Angka cicilan per bulan (`Rp 8.420.000 / bln`) dan nominal hasil prediksi[cite: 8] |
-| **Headline Bold** | 22sp | Bold (`w700`) | Judul layar: "Selamat Datang", "Estimasi Biaya Properti", "Kalkulator KPR"[cite: 8] |
-| **Section Header** | 16sp | Bold (`w700`) | Judul seksi form ("Wilayah & Lokasi", "Informasi Akun")[cite: 8] |
-| **Input Content** | 15sp | SemiBold (`w600`) | Nilai teks di dalam input box, dropdown, dan form auth[cite: 8] |
-| **Body Regular** | 13sp – 14sp | Regular (`w400`) | Paragraf penjelasan onboarding, deskripsi notifikasi, dan subteks kartu[cite: 8] |
-| **Caption & Units** | 11sp – 12sp | Medium (`w500`) | Penanda satuan ($m^2$, Tahun), lencana pil status, dan teks disclaimer[cite: 8] |
+| :--- | :---: | :---: | :--- |
+| **Display Nominal** | 28–30sp | ExtraBold (`w800`) | Angka cicilan per bulan dan nominal hasil prediksi |
+| **Headline Bold** | 22sp | Bold (`w700`) | Judul layar utama (*Selamat Datang*, *Estimasi Biaya Properti*, *Evaluasi Kewajaran Harga*, *Kalkulator KPR*) |
+| **Section Header** | 16–18sp | Bold (`w700`) | Judul AppBar dan seksi kartu form |
+| **Input Content** | 15sp | SemiBold (`w600`) | Nilai teks di dalam input box, dropdown, dan form auth |
+| **Body Regular / Small** | 13–14sp | Regular (`w400`) | Paragraf penjelasan onboarding, deskripsi notifikasi, subteks kartu |
+| **Caption & Units** | 11–12sp | Medium (`w500`) | Penanda satuan ($m^2$, Tahun), lencana pil status, dan disclaimer |
 
 ---
 
-## 3. Komponen Antarmuka Modul Baru (Pre-Auth & Account)
+## 4. Komponen Antarmuka & Tata Letak Layar
 
-### A. Splash & Onboarding Screen (`onboarding/`)
-1. **Splash Screen:**
-   * Logo HousePrice berukuran $120 \times 120$ dp terpusat secara vertikal.
-   * Indikator pemuatan (*circular progress indicator*) kecil berwarna Electric Blue (`#0A58CA`) di bagian bawah[cite: 8].
-2. **Onboarding Carousel Screen:**
-   * **Ilustrasi / Vektor Visual:** Proporsi 45% tinggi layar di area atas.
-   * **Slide Indicators:** 3 indikator titik (*dot indicators*) aktif memanjang ($24 \times 8$ dp warna Electric Blue) dan tidak aktif bulat ($8 \times 8$ dp warna abu-abu netral).
-   * **Teks Edukasi Fitur:** Headline Bold (22sp) dan Body Regular (14sp) terpusat[cite: 8].
-   * **Aksi Navigasi:** Tombol teks *"Lewati"* di pojok kanan atas AppBar dan tombol CTA *"Mulai Sekarang"* di bagian bawah.
-
-### B. Landing Page (`landing_screen.dart`)
-* **Header Ilustrasi Properti:** Visualisasi rumah modern Jakarta dengan latar belakang gradasi halus.
-* **Teks Nilai Tambah:** Judul utama *"Solusi Cerdas Menilai Properti Idaman"* disertai subteks pengantar.
-* **Tombol Aksi Utama:**
-  * Tombol Masuk: `GradientButton` (Navy ke Blue) bertuliskan *"Masuk ke Akun"*[cite: 8].
-  * Tombol Daftar: Tombol berkontur (*OutlinedButton*) berlatar putih dengan bingkai Dark Navy bertuliskan *"Daftar Akun Baru"*.
-
-### C. Formulir Autentikasi (`login_screen.dart` & `register_screen.dart`)
-* **Input Box Standar:**
-  * Background `#EFF2F7`, border radius 12px, tanpa border tegas saat pasif, border Electric Blue 1.5px saat aktif (*focused*)[cite: 8].
-  * Prefix Icon: Ikon Mail (`Icons.email_outlined`) untuk field email, Ikon Gembok (`Icons.lock_outline`) untuk field kata sandi.
-  * Suffix Icon: Ikon toggle mata (`Icons.visibility` / `Icons.visibility_off`) khusus field kata sandi untuk menyamarkan teks.
-* **Pemberitahuan Galat:** Teks peringatan berwarna Alert Red (`#EF4444`, 12sp) di bawah field yang gagal divalidasi[cite: 7, 8].
-
----
-
-## 4. Komponen Form Spesifikasi Properti & Hasil
-
-### A. Struktur Kartu Form Input Properti (`predict_form_screen.dart`)
-Penataan komponen masukan mengelompokkan input ke dalam kartu-kartu terpisah (*card-grouped inputs*) berlatar putih dengan label pendukung di pojok kanan atas[cite: 8]:
-1. **Seksi 1: Wilayah & Lokasi** (Header icon: Pin Peta | Badge: "DKI Jakarta")[cite: 8]
-   * Dropdown Kota Administrasi (5 Wilayah Jakarta)[cite: 8].
-   * Dropdown Kecamatan (Dinamis sesuai kota terpilih)[cite: 8].
-2. **Seksi 2: Tata Ruang, Kamar & Garasi/Carport** (Header icon: Denah | Badge: "Spesifikasi")[cite: 8]
-   * Field Jumlah Kamar Tidur (Prefix icon: Tempat tidur)[cite: 8].
-   * Field Jumlah Kamar Mandi (Prefix icon: Shower/Bak mandi)[cite: 8].
-   * Field Kapasitas Garasi/Carport (Prefix icon: Mobil)[cite: 8].
-3. **Seksi 3: Dimensi Luas Tanah & Bangunan** (Header icon: Penggaris siku | Badge: "Metric (m²)")[cite: 8]
-   * Field Luas Tanah (Prefix icon: Bidang luas, Suffix: $m^2$, Subtext validasi: *"Min. 1 m²"* selaras validasi API `surface_area >= 1`)[cite: 8].
-   * Field Luas Bangunan (Prefix icon: Rumah, Suffix: $m^2$, Subtext validasi: *"Akumulasi seluruh lantai"*)[cite: 8].
-
-### B. Layar Hasil Estimasi (`result_screen.dart`)
-Menata susunan komponen hasil inferensi model ML dan evaluasi kelayakan harga penawaran[cite: 8]:
-
-```
+### A. Header Seragam (`HousePriceAppBar`)
+Seluruh tab utama (`HomePage`, `PredictFormPage`, `CekKewajaranPage`, `KprFormPage`, `ProfilePage`) dan layar hasil (`ResultPage`, `KprResultPage`) menggunakan `HousePriceAppBar`:
+```text
 +-------------------------------------------------------------+
-| [<-] Hasil Valuasi Properti         [Riwayat] [Masuk (Tamu)]|
-+-------------------------------------------------------------+
-| CARD 1: ESTIMASI NILAI PASAR (HASIL MACHINE LEARNING)       |
-| Rentang Harga Pasar Wajar:                                  |
-| Rp 2,45 M  sampai  Rp 2,80 M                                |
-| Harga Rata-Rata Bangunan: Rp 18,5 Jt / m2                   |
-| Status Pencatatan: [ Otomatis Tersimpan di Riwayat ]        |
-+-------------------------------------------------------------+
-| CARD 2: CEK KEWAJARAN HARGA PENAWARAN                       |
-| "Masukkan harga penawaran penjual untuk evaluasi"           |
-| [ Input Nominal Penawaran: Rp 2.500.000.000 ]               |
-| [ Tombol: Evaluasi Kewajaran ]                              |
-| Status: [ Lencana Hijau: Wajar / Sesuai Pasar (Deviasi 2%) ]|
-+-------------------------------------------------------------+
-| CARD 3: RINGKASAN SPESIFIKASI PROPERTI                      |
-| Kota: Jakarta Selatan        | Kecamatan: Kebayoran Baru    |
-| Luas Tanah: 140 m2           | Luas Bangunan: 120 m2        |
-| Kamar Tidur: 3               | Kamar Mandi: 2               |
-+-------------------------------------------------------------+
-| [ TOMBOL GRADASI NAVY-BLUE: Hitung Ulang ]                  |
+| ([<-] opsional) [Logo]  Judul Halaman    [Riwayat] [Masuk/🔔]|
 +-------------------------------------------------------------+
 ```
-*(Catatan: Tombol "Simpan" dan "Bagikan Estimasi Nilai" telah dihapus; `ResultPage` memakai tombol tunggal `GradientButton` "Hitung Ulang", dan sistem otomatis menyimpan setiap perhitungan ke riwayat kalkulasi pengguna saat tombol kalkulasi/prediksi ditekan).*
+- **Sisi kiri:** Tombol *back* opsional (`showBackButton: true` pada `ResultPage`, `KprResultPage`, dan `/cek-kewajaran`), logo vektor `HousePriceLogo(size: 30)`, dan judul halaman aktif.
+- **Sisi kanan:** Ikon **Riwayat** (`HistoryBottomSheet.show`) serta tombol **Masuk** (saat belum login) atau ikon lonceng **Notifikasi** lengkap dengan *unread counter badge* merah (saat sudah login).
 
-### C. Layar Hasil Simulasi KPR (`kpr_result_screen.dart`)
-* **Hero Angsuran:** Kartu gelap Navy dengan estimasi cicilan per bulan (`Rp 8.420.000 / bulan`).
-* **Komposisi Angsuran:** Visualisasi bar proporsi pokok (66,2%) vs bunga (33,8%) serta rincian total beban pembiayaan.
-* **Evaluasi DSR:** Kartu kapasitas bayar dengan rasio Debt Service Ratio dan lencana status Ideal ($\le 40\%$).
-* **Tombol Aksi Utama:** Tombol tunggal **"Hitung Ulang"** (`GradientButton`) dengan ikon `Icons.refresh_rounded` untuk kembali ke formulir kalkulator.
+### B. Splash & Onboarding (`onboarding/`)
+1. **`SplashPage`:** Logo `HousePriceLogo` terpusat dengan indikator pemuatan sebelum masuk otomatis ke `OnboardingPage` atau `MainNavigationPage`.
+2. **`OnboardingPage`:** 3 kartu geser interaktif (*Estimasi Harga*, *Simulasi KPR*, *Cek Kewajaran*) dengan preview kartu adaptif Light/Dark, *dot indicators*, tombol **"Lewati"** di kanan atas, dan CTA **"Mulai Sekarang"** menuju `MainNavigationPage`.
 
-### D. Akses Riwayat Kalkulasi & Proteksi Autentikasi (`history_bottom_sheet.dart`)
-* **Penyimpanan Otomatis (*Auto-Save*):** Setiap kali formulir prediksi atau simulasi KPR disubmit, data perhitungan otomatis dicatat ke riwayat teratas (`addRecord`) tanpa perlu tombol simpan manual.
-* **Proteksi Autentikasi (*Auth Guard*):** Pengguna wajib terautentikasi (login) untuk membuka riwayat. Jika pengguna anonim/tamu menekan ikon riwayat, sistem menampilkan SnackBar edukatif 2 detik dan mengarahkan pengguna ke halaman Login.
+### C. Autentikasi (`auth/`)
+- **`LoginPage` & `RegisterPage`:** Memakai `AuthHeader` (logo + judul) dan `AuthTextField` adaptif (`c.surfaceMuted`, prefix icon, toggle visibilitas password dengan `tooltip` aksesibilitas, dan pesan error `c.danger`), serta `GradientButton` untuk aksi utama.
 
-### E. Layar Notifikasi & Profil Pengguna
-1. **Layar Notifikasi (`notification_screen.dart`):**
-   * *List Tile Notifikasi:* Kartu putih berlatar belakang biru lembut jika pesan belum dibaca (`#EFF6FF`), dan berlatar putih penuh jika sudah dibaca[cite: 8].
-   * Informasi memuat ikon kategori, judul notifikasi (SemiBold 14sp), deskripsi pesan (Regular 13sp), serta stempel waktu (Caption 11sp)[cite: 8].
-2. **Layar Profil Pengguna (`profile_screen.dart`):**
-   * **Header Profil:** Avatar inisial nama berlatar Electric Blue, nama lengkap pengguna (Bold 18sp), dan alamat email akun (Regular 13sp)[cite: 8].
-   * **Kartu Riwayat Prediksi Personal:** Menampilkan daftar kartu ringkasan inferensi sebelumnya yang diambil dari cloud API (`GET /api/v1/predict/history`)[cite: 2, 4].
-   * **Menu Aksi:** Tombol Ubah Kata Sandi dan Tombol Logout berwarna Alert Red (`#EF4444`) dengan dialog konfirmasi[cite: 7, 8].
+### D. Form Spesifikasi Properti (`PropertySpecificationFormFields`) & Hasil (`ResultPage` & `CekKewajaranPage`)
+1. **3 Seksi Kartu Input (`SectionCard`):**
+   - **Wilayah & Lokasi (DKI Jakarta):** Dropdown `Kota Administrasi` & `Kecamatan` dinamis.
+   - **Tata Ruang & Fasilitas:** Kamar Tidur, Kamar Mandi, Garasi / Carport.
+   - **Dimensi Luas (`m²`):** Luas Tanah (*Min. 1 m²*) dan Luas Bangunan (*Akumulasi seluruh lantai*).
+2. **Layar Hasil Estimasi (`ResultPage`):**
+   - Menampilkan kartu nominal taksiran pasar ML, rentang batas wajar ($\pm 10\%$), ringkasan spesifikasi properti, `HousePriceAppBar(showBackButton: true)`, dan tombol tunggal **"Hitung Ulang"** (`GradientButton`).
+   - *Catatan Pemisahan Fitur:* Bagian **Cek Kewajaran Harga** tidak lagi ditampilkan pada `ResultPage`, melainkan berada di halaman mandiri `CekKewajaranPage` (tab ke-3 `Kewajaran`).
+3. **Layar Cek Kewajaran Harga (`CekKewajaranPage`):**
+   - Memuat form spesifikasi properti + input **Harga Penawaran Penjual (Rp)**, tombol **"Evaluasi Kewajaran"**, serta lencana hasil (`StatusBadge`: *Murah*, *Wajar*, *Mahal*) dengan persentase deviasi.
+   - Menggunakan parameter `showBackButton` (`false` saat dibuka sebagai tab BottomNav, `true` saat dibuka melalui `/cek-kewajaran` dari Beranda).
+
+### E. Simulasi KPR (`KprFormPage` & `KprResultPage`), Notifikasi & Profil
+- **`KprResultPage`:** Hero card nominal angsuran bulanan, bar komposisi pokok vs bunga, kartu evaluasi rasio DSR ($\le 40\%$ OJK), `HousePriceAppBar(showBackButton: true)`, dan tombol tunggal **"Hitung Ulang"**.
+- **`NotificationPage`:** Diakses dari ikon lonceng `HousePriceAppBar`, mendukung filter/status baca (`Tandai semua dibaca`), *pull-to-refresh*, serta sinkronisasi badge unread.
+- **`ProfilePage`:** Header profil pengguna, tombol **Edit Profil** (termasuk ubah kata sandi yang mencabut sesi JWT lama), pemilih **Tampilan Aplikasi** (**Sistem / Terang / Gelap** via `ThemeController`), tile **Riwayat Kalkulasi**, dan tombol **Keluar dari Akun**.
 
 ---
 
 ## 5. Sistem Navigasi & Struktur Berkas Flutter
 
-Aplikasi menggunakan **5 Tab Navigasi Bawah Konsisten (Bottom Navigation Bar)** untuk seluruh alur pengguna terdaftar[cite: 3]:
-1. **Beranda:** Menampilkan grafik tren rata-rata harga pasar dan filter wilayah Jakarta[cite: 8].
-2. **Prediksi:** Formulir spesifikasi rumah untuk kalkulasi taksiran harga pasar berbasis ML[cite: 8].
-3. **KPR:** Kalkulator simulasi angsuran pembiayaan perbankan berbasis metode bunga anuitas[cite: 8].
-4. **Notifikasi:** Daftar pemberitahuan pembaruan pasar dan sistem, dilengkapi *badge counter*[cite: 2, 7].
-5. **Profil:** Rincian akun pengguna terdaftar, riwayat kalkulasi cloud, dan pengaturan keamanan[cite: 2, 3].
+Aplikasi menggunakan **5 Tab Navigasi Bawah Konsisten (`MainNavigationPage`)**:
+1. **Beranda:** Statistik tren rata-rata harga pasar per kota DKI Jakarta dan kartu akses cepat.
+2. **Estimasi:** Formulir spesifikasi rumah (`PredictFormPage`) untuk taksiran harga pasar berbasis ML.
+3. **Kewajaran:** Halaman mandiri Cek Kewajaran Harga penawaran (`CekKewajaranPage`).
+4. **KPR:** Kalkulator simulasi angsuran KPR dan evaluasi DSR (`KprFormPage`).
+5. **Profil:** Informasi akun, pengaturan Light/Dark Mode, akses riwayat, edit profil, dan logout (`ProfilePage` / tampilan guest).
 
-### Pemetaan Berkas Implementasi Flutter (`houseprice-mobile-app`):
+### Pemetaan Berkas Aktual (`houseprice-mobile-app`)
 ```text
 lib/
+├── main.dart                                      # Entrypoint, ThemeController & AuthSession init
+├── routes.dart                                    # AppRoutes & Auth Gate onGenerateRoute
 ├── core/
+│   ├── constants/
+│   │   ├── app_colors.dart
+│   │   ├── app_fonts.dart
+│   │   ├── app_sizes.dart
+│   │   └── app_typography.dart
 │   ├── network/
-│   │   ├── api_client.dart            # Inisialisasi Dio
-│   │   └── auth_interceptor.dart      # Injeksi Bearer JWT & penanganan 401
-│   ├── storage/
-│   │   └── secure_storage_helper.dart # Wrapper flutter_secure_storage
+│   │   ├── api_client.dart                        # HTTP client (package:http) + handler 401
+│   │   └── api_constants.dart                     # Endpoint produksi (api.houseprice.me) & --dart-define
+│   ├── notifications/
+│   │   └── push_notification_service.dart         # FCM + flutter_local_notifications channel
+│   ├── session/
+│   │   └── auth_session.dart                      # JWT di FlutterSecureStorage + Auth Gate state
 │   ├── theme/
-│   │   ├── app_colors.dart            # Definisi kode hex palet warna
-│   │   └── app_typography.dart        # Konfigurasi TextStyle Plus Jakarta Sans
+│   │   ├── app_color_palette.dart                 # ThemeExtension Light & Dark palette
+│   │   ├── app_theme.dart                         # AppTheme.lightTheme & AppTheme.darkTheme
+│   │   └── theme_controller.dart                  # Persistensi ThemeMode via SharedPreferences
+│   ├── validators/
+│   │   └── app_validators.dart
 │   └── widgets/
-│       ├── gradient_button.dart       # Tombol gradasi Navy ke Electric Blue
-│       ├── custom_text_field.dart     # Form field rounded grey dengan prefix/suffix icon
-│       └── status_badge.dart          # Lencana pil status (Murah/Wajar/Mahal/Ideal)
+│       ├── custom_text_field.dart
+│       ├── gradient_button.dart
+│       ├── house_price_app_bar.dart               # Header seragam (Logo, Judul, Riwayat, Masuk/Notif)
+│       ├── house_price_logo.dart                  # CustomPainter logo resmi Roofline Analytics
+│       ├── section_card.dart
+│       └── status_badge.dart
 └── features/
-    ├── onboarding/
-    │   └── presentation/screens/
-    │       ├── splash_screen.dart     # Cek sesi token & flag first launch
-    │       ├── onboarding_screen.dart # 3 Slide Carousel interaktif
-    │       └── landing_screen.dart    # Sambutan & pemilihan login/register
     ├── auth/
-    │   ├── data/                      # Repositori & remote data source auth API
-    │   ├── domain/                    # Use case: LoginUser, RegisterUser
-    │   └── presentation/screens/
-    │       ├── login_screen.dart      # Form masuk akun (Strict Gate)
-    │       └── register_screen.dart   # Form pendaftaran akun baru
+    │   └── presentation/
+    │       ├── pages/ (login_page.dart, register_page.dart)
+    │       └── widgets/ (auth_header.dart, auth_text_field.dart)
+    ├── history/
+    │   ├── data/ (history_record.dart, history_storage.dart)
+    │   └── presentation/widgets/history_bottom_sheet.dart
     ├── home/
-    │   └── presentation/screens/
-    │       └── home_screen.dart       # Grafik statistik pasar Jakarta
-    ├── prediction/
-    │   └── presentation/screens/
-    │       ├── predict_form_screen.dart
-    │       ├── cek_kewajaran_page.dart  # Akses cepat Cek Kewajaran dari Beranda
-    │       └── result_screen.dart       # Valuasi ML & Cek Kewajaran Harga
+    │   ├── data/market_service.dart
+    │   └── presentation/pages/home_page.dart
     ├── kpr/
-    │   └── presentation/screens/
-    │       ├── kpr_form_screen.dart   # Kalkulator input pembiayaan KPR
-    │       └── kpr_result_screen.dart # Rincian angsuran & status DSR
+    │   ├── business_logic/kpr_calculator.dart
+    │   ├── presentation/pages/ (kpr_form_page.dart, kpr_result_page.dart)
+    │   └── utils/currency_formatter.dart
+    ├── navigation/
+    │   └── presentation/pages/main_navigation_page.dart
     ├── notification/
-    │   └── presentation/screens/
-    │       └── notification_screen.dart # Daftar notifikasi tren & sistem
+    │   ├── data/notification_service.dart
+    │   ├── domain/notification_model.dart
+    │   └── presentation/pages/notification_page.dart
+    ├── onboarding/
+    │   └── presentation/pages/ (splash_page.dart, onboarding_page.dart)
+    ├── prediction/
+    │   ├── data/ (prediction_result_data.dart, prediction_service.dart)
+    │   ├── presentation/pages/ (predict_form_page.dart, result_page.dart, cek_kewajaran_page.dart)
+    │   └── presentation/widgets/property_specification_form.dart
     └── profile/
-        └── presentation/screens/
-            ├── profile_screen.dart    # Tampilan akun & riwayat cloud
-            └── change_password_screen.dart
+        ├── data/profile_service.dart
+        ├── domain/user_profile.dart
+        └── presentation/
+            ├── pages/profile_page.dart
+            └── widgets/edit_profile_dialog.dart
 ```

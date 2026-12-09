@@ -1,34 +1,34 @@
 # Arsitektur Sistem Terintegrasi (System Architecture) - HousePrice
 
-Dokumen ini mendefinisikan arsitektur perangkat lunak makro dan mikro sistem HousePrice, diagram kontainer model C4, struktur arsitektur berlapis (*layered Clean Architecture*) pada aplikasi mobile Flutter, alur kerja inferensi terproteksi JWT, pipeline retraining backend Flask, serta topologi infrastruktur komputasi *cloud*.
+Dokumen ini mendefinisikan arsitektur perangkat lunak makro dan mikro sistem HousePrice, diagram kontainer model C4, struktur arsitektur fitur pada aplikasi mobile Flutter, alur kerja inferensi terproteksi JWT, pipeline retraining XGBoost di backend Flask, layanan push notification FCM, serta topologi infrastruktur *cloud*.
 
 ---
 
 ## 1. Arsitektur Makro Sistem (C4 Container Diagram)
 
-Sistem HousePrice menerapkan pola arsitektur layanan terpisah (*decoupled client-server architecture*) dengan gerbang keamanan ketat (*Strict Gate Authentication*) yang memisahkan antarmuka klien mobile dari mesin inferensi cloud dan portal manajemen admin:
+Sistem HousePrice menerapkan pola arsitektur layanan terpisah (*decoupled client-server architecture*) dengan akses publik pada Beranda mobile dan gerbang autentikasi JWT (*Auth Gate*) pada fitur privat, memisahkan klien mobile dari mesin inferensi cloud dan portal manajemen admin:
 
-```
+```text
                       DIAGRAM KONTAINER SISTEM (C4 LEVEL 2)
-                      
-  +-------------------------------+             +--------------------------+
-  |    Pengguna Mobile Klien      |             |   Administrator Sistem   |
-  | (Publik Baru / Terdaftar)     |             +--------------------------+
-  +-------------------------------+                          |
-                  |                                          | (Web Browser)
-                  | (Aplikasi Android)                       v
-                  v                             +--------------------------+
-  +-------------------------------+             |   Web Admin Dashboard    |
-  |     Flutter Mobile Client     |             |   - Metrik Model (R²)    |
-  |  - Splash, Onboard, Landing   |             |   - Dataset CSV Manager  |
-  |  - Auth (Strict Gate JWT)     |             |   - ML Retrain Trigger   |
-  |  - Form Prediksi, Cek, KPR    |             |   - Audit Logs Viewer    |
-  |  - Notifications & Profile    |             +--------------------------+
-  |  - Secure Storage & Intercept |                          |
-  +-------------------------------+                          |
-                  |                                          |
-                  | (HTTPS / Bearer JWT JSON API)            | (HTTPS / Form Data)
-                  +---------------------+--------------------+
+
+  +-----------------------------------+         +------------------------------+
+  |      Pengguna Mobile Klien        |         |     Administrator Sistem     |
+  | (Publik Beranda / Akun Terdaftar) |         +------------------------------+
+  +-----------------------------------+                        |
+                  |                                            | (Web Browser)
+                  | (Aplikasi Android Flutter)                 v
+                  v                             +------------------------------+
+  +-----------------------------------+         |      Web Admin Console       |
+  |       Flutter Mobile Client       |         |  - Glassmorphism + Theme UI  |
+  |  - Splash, Onboarding, 5-Tab Nav  |         |  - Metrik Model (R², MAE)    |
+  |  - Auth (Auth Gate JWT)           |         |  - Dataset CSV Manager       |
+  |  - Estimasi, Kewajaran, KPR       |         |  - ML Retrain & Switch/Del   |
+  |  - Notifications, Profile & Theme |         |  - Broadcast FCM & Audit Log |
+  |  - Secure Storage & Push FCM      |         +------------------------------+
+  +-----------------------------------+                        |
+                  |                                            |
+                  | (HTTPS / Bearer JWT JSON API)              | (HTTPS / CSRF Form)
+                  +---------------------+----------------------+
                                         |
                                         v
                      +--------------------------------------+
@@ -48,11 +48,10 @@ Sistem HousePrice menerapkan pola arsitektur layanan terpisah (*decoupled client
                      |   | - /api/v1/market-stats & locs  | |
                      |   | - /admin (Dashboard & Retrain) | |
                      |   +--------------------------------+ |
-                     |   | Auth Middleware (JWT HS256)    | |
+                     |   | Auth Guard (JWT + token_version) |
                      |   +--------------------------------+ |
-                     |   | Preprocessing & Scikit Engine  | |
-                     |   +--------------------------------+ |
-                     |   | Model Serialized (.pkl)        | |
+                     |   | XGBoost + NJOP Preprocessing     | |
+                     |   | Firebase Admin SDK (FCM Push)    | |
                      |   +--------------------------------+ |
                      +--------------------------------------+
                                         |
@@ -68,64 +67,66 @@ Sistem HousePrice menerapkan pola arsitektur layanan terpisah (*decoupled client
 
 ---
 
-## 2. Arsitektur Aplikasi Mobile (Flutter Clean Architecture & Route Guard)
+## 2. Arsitektur Aplikasi Mobile (Flutter Feature-First & Auth Gate)
 
-Aplikasi klien Android dibangun menggunakan pendekatan **Feature-First Clean Architecture** dengan pembatasan rute (*Navigation Guard*) untuk memastikan fitur inti hanya dapat diakses setelah sesi pengguna terverifikasi:
+Aplikasi klien Android dibangun dengan pendekatan **Feature-First** (`lib/core/` dan `lib/features/`) serta pembatasan rute (*Route & Tab Auth Gate*) untuk memastikan fitur privat hanya dapat dijalankan saat sesi pengguna terverifikasi:
 
-```
+```text
   +--------------------------------------------------------------------------+
-  | 0. ROUTING & NAVIGATION GUARD (AUTH GATEWAY)                             |
-  |    - Splash State Checker -> Onboarding / Landing / Main Nav             |
-  |    - Unauthenticated: LandingScreen, LoginScreen, RegisterScreen         |
-  |    - Authenticated: Bottom Navigation Dashboard                          |
+  | 0. ROUTING & AUTH GATEWAY (lib/routes.dart & MainNavigationPage)         |
+  |    - SplashPage -> OnboardingPage / MainNavigationPage (5-Tab)           |
+  |    - Publik: Beranda (HomePage), LoginPage, RegisterPage                 |
+  |    - Terproteksi Auth: Estimasi, Kewajaran, KPR, Riwayat, Notifikasi     |
   +--------------------------------------------------------------------------+
                                      |
                                      v
   +--------------------------------------------------------------------------+
-  | 1. PRESENTATION LAYER (UI, WIDGETS & STATE MANAGEMENT)                   |
+  | 1. PRESENTATION LAYER (PAGES, WIDGETS & REACTIVE NOTIFIERS)              |
+  |    - Shared Branding & Theme:                                            |
+  |      * HousePriceLogo (Roofline Analytics), HousePriceAppBar             |
+  |      * AppColorPalette (Light & Dark), ThemeController (ValueNotifier)   |
   |    - Features:                                                           |
-  |      * Onboarding: SplashScreen, OnboardingCarousel, LandingScreen       |
-  |      * Auth: LoginScreen, RegisterScreen                                 |
-  |      * Property & ML: HomeScreen, PredictFormScreen, ResultScreen        |
-  |      * Finance: KprCalculatorScreen                                      |
-  |      * Personal: NotificationScreen, ProfileScreen (Cloud History)       |
-  |    - State Management: BLoC / Cubit                                      |
-  |      (AuthBloc, PredictionBloc, NotificationBloc, ProfileBloc)           |
+  |      * onboarding/ (SplashPage, OnboardingPage)                          |
+  |      * auth/ (LoginPage, RegisterPage)                                   |
+  |      * home/ (HomePage - Statistik Pasar DKI Jakarta & Akses Cepat)      |
+  |      * prediction/ (PredictFormPage, ResultPage, CekKewajaranPage)       |
+  |      * kpr/ (KprFormPage, KprResultPage)                                 |
+  |      * notification/ (NotificationPage) & history/ (HistoryBottomSheet)  |
+  |      * profile/ (ProfilePage, EditProfileDialog)                         |
   +--------------------------------------------------------------------------+
-                                     | (Event / Intent)
+                                     |
                                      v
   +--------------------------------------------------------------------------+
-  | 2. DOMAIN LAYER (BUSINESS LOGIC & USE CASES)                             |
-  |    - Use Cases: LoginUser, RegisterUser, PredictHousePrice,              |
-  |                 CalculateKprAnnuity, EvaluatePriceFairness,              |
-  |                 FetchUserHistory, FetchNotifications                     |
-  |    - Business Rules:                                                     |
-  |      * Valuation Comparator: Deviasi harga (-10% s/d +10%)               |
-  |      * KPR Annuity Engine: Rumus kalkulasi angsuran bunga tetap bulanan  |
+  | 2. BUSINESS LOGIC & VALIDATORS                                           |
+  |    - AppValidators & KprInputValidator (BVA/EP form validation)          |
+  |    - KprCalculator: Formula bunga anuitas & evaluasi rasio DSR OJK       |
+  |    - CekKewajaranSection: Evaluasi deviasi harga penawaran (+/- 10%)     |
+  |    - PredictionService.offlineFallback: Estimasi darurat berbasis NJOP   |
   +--------------------------------------------------------------------------+
-                                     | (Method Call / Repository)
+                                     |
                                      v
   +--------------------------------------------------------------------------+
-  | 3. DATA & NETWORK LAYER (INFRASTRUCTURE & PERSISTENCE)                   |
-  |    - Remote Data Source: Dio HTTP Client dengan `AuthInterceptor`        |
-  |      (Auto-inject `Authorization: Bearer <token>` & auto-logout on 401)  |
-  |    - Local Data Source:                                                  |
-  |      * `flutter_secure_storage`: Penyimpanan terenkripsi JWT token       |
-  |      * `shared_preferences`: Flag status onboarding pertama buka        |
-  |    - DTO & Mappers: UserModel, PredictionModel, NotificationModel        |
+  | 3. DATA, NETWORK, PUSH NOTIFICATION & STORAGE LAYER                      |
+  |    - Network: ApiClient (package:http) + auto Bearer JWT + handler 401   |
+  |    - Push Notification: PushNotificationService                          |
+  |      (firebase_core, firebase_messaging, flutter_local_notifications)    |
+  |    - Local Storage:                                                      |
+  |      * flutter_secure_storage: Penyimpanan terenkripsi JWT token         |
+  |      * shared_preferences: Profil non-rahasia, tema & riwayat per akun   |
   +--------------------------------------------------------------------------+
 ```
 
 ### Penjabaran Komponen Tiap Lapisan:
-1. **Routing & Navigation Guard:** Memvalidasi status sesi saat aplikasi dibuka:
-   * Jika baru pertama kali diinstal $\rightarrow$ diarahkan ke `OnboardingScreen`.
-   * Jika belum terotentikasi $\rightarrow$ diarahkan ke `LandingScreen`, `LoginScreen`, atau `RegisterScreen`.
-   * Jika token valid $\rightarrow$ diarahkan langsung ke `MainNavigationScreen` (Beranda).
-2. **Presentation Layer:** Mengelola siklus hidup widget, form validasi lokal, pemrosesan event input, visualisasi statistik pasar, serta animasi transisi. Seluruh state dikelola secara reaktif menggunakan BLoC/Cubit.
-3. **Domain Layer:** Mengisolasi logika bisnis independen tanpa dependensi pada UI atau library eksternal. Berisi kalkulasi matematis deviasi kewajaran harga pasar dan rumus angsuran KPR berbasis anuitas.
-4. **Data Layer:** Berfungsi sebagai jembatan *dual-source*:
-   * Mengirim request terproteksi ke backend API melalui Dio dengan `AuthInterceptor` yang otomatis menangani penyematan Bearer Token dan merespons status `401 Unauthorized`.
-   * Mengelola penyimpanan sesi lokal menggunakan `flutter_secure_storage` untuk menjamin keamanan token JWT di lingkungan Android Keystore.
+1. **Routing & Auth Gate (`AppRoutes` & `MainNavigationPage`):**
+   * Rute publik (`SplashPage`, `OnboardingPage`, `MainNavigationPage` pada tab `Beranda`, `LoginPage`, `RegisterPage`) dapat diakses tanpa token.
+   * Tab terproteksi (`Estimasi`, `Kewajaran`, `KPR`), aksi `Riwayat`, `Notifikasi`, dan rute privat pada `AppRoutes.onGenerateRoute` mengarahkan pengguna tamu ke `LoginPage` dengan pesan informatif.
+2. **Presentation & Reactive Theme (`AppColorPalette`, `ThemeController`, `HousePriceAppBar`):**
+   * State reaktif memakai `ValueNotifier` (`AuthSession.loginState`, `ThemeController.themeMode`, `NotificationService.unreadCountNotifier`) dan `ChangeNotifier` (`PropertySpecController`).
+   * Seluruh antarmuka menyesuaikan tema Light/Dark secara real-time dan menyertakan `Semantics(identifier: ...)` + `tooltip` untuk aksesibilitas dan pengujian otomatis Appium.
+3. **Data, Push Notification & Persistence Layer:**
+   * `ApiClient` menyisipkan `Authorization: Bearer <token>`, menangani HTTP `401 Unauthorized` (pencabutan sesi lokal + redirect ke `/login`), serta memetakan error jaringan ke `Failure` (`AuthFailure`, `NetworkFailure`, `ServerFailure`).
+   * `PushNotificationService` menginisialisasi Firebase Messaging, membuat kanal notifikasi Android *high-importance* (`houseprice_high_importance`), dan menyinkronkan token FCM perangkat ke `POST /api/v1/auth/fcm-token`.
+   * `HistoryStorage` mengisolasi riwayat kalkulasi per akun pengguna dan menyinkronkannya dengan `GET /api/v1/predict/history`.
 
 ---
 
@@ -133,19 +134,18 @@ Aplikasi klien Android dibangun menggunakan pendekatan **Feature-First Clean Arc
 
 Setiap permintaan estimasi harga yang dikirim dari klien mobile diproses melalui alur sekuensial yang terlindungi di backend Flask:
 
-```
-  [ Klien Mobile ] 
-         | 
-         | 1. POST /api/v1/predict 
+```text
+  [ Klien Mobile ]
+         |
+         | 1. POST /api/v1/predict
          |    Headers: Authorization: Bearer <jwt_token>
          |    JSON Payload: {city, district, surface_area, building_area, bed, bath, carport}
          v
   +--------------------------------------------------------------------------+
   | [ Ingress & JWT Authentication Middleware ]                              |
   | - Pengecekan keberadaan header Authorization: Bearer                     |
-  | - Verifikasi integritas tanda tangan JWT & masa berlaku (exp) via HS256  |
-  | - Ekstraksi identitas `user_id` dari payload token                       |
-  | - Jika token tidak valid / kedaluwarsa -> Tolak dengan HTTP 401          |
+  | - Verifikasi tanda tangan JWT, exp, & kecocokan users.token_version      |
+  | - Jika token tidak valid / kedaluwarsa / dicabut -> Tolak HTTP 401       |
   +--------------------------------------------------------------------------+
          | (Token Terverifikasi, user_id Didapatkan)
          v
@@ -173,15 +173,16 @@ Setiap permintaan estimasi harga yang dikirim dari klien mobile diproses melalui
          | (Nilai Estimasi Dihasilkan)
          v
   +--------------------------------------------------------------------------+
-  | [ DB Logger & Response Dispatcher ]                                      |
+  | [ DB Logger, Notification Trigger & Response Dispatcher ]                |
   | - Simpan masukan fisik, nominal hasil, latensi, IP, serta `user_id`      |
   |   secara relasional ke tabel `prediction_logs`                           |
+  | - Picu notifikasi pencapaian prediksi pertama bila relevan               |
   | - Kembalikan status HTTP 200 OK dengan JSON payload standar ke Mobile    |
   +--------------------------------------------------------------------------+
          |
          | 2. JSON Response (prediction_id, predicted_price, tolerance_range, latency_ms)
          v
-  [ Klien Mobile ] (Tampilkan Hasil Prediksi & Tambahkan ke Riwayat Pengguna)
+  [ Klien Mobile ] (Tampilkan Hasil di ResultPage / Evaluasi di CekKewajaranPage)
 ```
 
 ---
@@ -190,7 +191,7 @@ Setiap permintaan estimasi harga yang dikirim dari klien mobile diproses melalui
 
 Sistem menyediakan alur pembaruan model secara terprogram melalui antarmuka Web Admin (dilindungi sesi admin + CSRF token):
 
-```
+```text
   [ Web Admin ] ---> Unggah CSV Baru (Staging Sementara)
                             |
                             v
@@ -224,26 +225,25 @@ Sistem menyediakan alur pembaruan model secara terprogram melalui antarmuka Web 
                   Perbarui `is_active = TRUE`, Sinkronisasi Lokasi & Reset Cache
                             |
                             v
-                  Catat Jejak Operasi ke `system_audit_logs`
+                  Kirim Broadcast Notifikasi In-App & Push FCM -> Audit Logs
 ```
 
 ---
 
 ## 5. Topologi Jaringan & Komposisi Infrastruktur (Deployment Topology)
 
-Komponen server dijalankan secara terisolasi menggunakan **Coolify** dan **Docker Compose** pada satu node Virtual Private Server (VPS):
+Komponen server dijalankan secara terisolasi menggunakan **Coolify** dan **Docker Compose** pada satu node Virtual Private Server (VPS) dengan domain produksi `https://api.houseprice.me`:
 
 1. **Ingress Layer (Port 80 & 443):**
    * Menggunakan reverse proxy Traefik bawaan Coolify untuk manajemen sertifikat SSL/TLS otomatis (*Let's Encrypt*).
    * Melakukan terminasi SSL dan meneruskan trafik aman ke container internal Flask via port HTTP 5000.
-   * Mengelola kebijakan CORS untuk membatasi origin akses API yang tidak sah.
 2. **Application Network (`houseprice-net`):**
    * Jaringan jembatan (*Docker bridge network*) privat yang menghubungkan container `flask-backend` dan container `postgres-db`.
    * Port 5432 basis data PostgreSQL ditutup dari internet publik dan hanya dapat diakses melalui host internal `postgres-db`.
 3. **Keamanan Kredensial & Enkripsi:**
-   * Kunci rahasia JWT (`JWT_SECRET_KEY`) dan kredensial basis data diinjeksikan secara terisolasi melalui *environment variables* (`.env`).
+   * Kunci rahasia JWT (`JWT_SECRET_KEY`), kredensial database, dan sertifikat service account **Firebase Admin SDK** diinjeksikan melalui *environment variables* / volume terisolasi.
    * Kata sandi akun pengguna mobile dan akun admin dienkripsi satu arah menggunakan modul `bcrypt` sebelum disimpan ke basis data.
 4. **Persistent Storage:**
-   * `postgres-data`: Docker volume untuk menyimpan data relasional PostgreSQL (9 tabel) agar persistensi data terjamin saat container di-restart.
-   * `model-storage`: Direktori server terproteksi (`/app/models/`) untuk menyimpan artefak serialisasi model `.pkl`.
-   * `dataset-storage`: Direktori server (`/app/uploads/datasets/`) untuk menyimpan riwayat berkas CSV yang diunggah admin.
+   * `postgres-data`: Docker volume untuk menyimpan 9 tabel relasional PostgreSQL.
+   * `model-storage`: Direktori server terproteksi (`/app/models_artefacts/`) untuk menyimpan artefak serialisasi model `.pkl`.
+   * `dataset-storage`: Direktori server (`/app/uploads/datasets/`) untuk menyimpan berkas CSV yang diunggah admin.

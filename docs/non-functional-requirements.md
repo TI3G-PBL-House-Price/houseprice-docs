@@ -35,7 +35,7 @@ Dokumen ini menetapkan batasan kualitas, kriteria performa, keandalan, keamanan,
 * **Keamanan Kredensial Administrator:** Kata sandi akun administrator pada tabel `admins` wajib dienkripsi searah menggunakan algoritma **Bcrypt** dengan *salt work factor* minimal 12 putaran (`$2b$12$...`)[cite: 1, 40].
 * **Pencegahan Injeksi Kode (SQL Injection Prevention):** Seluruh operasi manipulasi dan penarikan data ke PostgreSQL wajib menggunakan kueri berparameter (*parameterized queries*) melalui ORM SQLAlchemy atau abstraksi database yang aman[cite: 1, 40].
 * **Sanitasi Masukan API:** Seluruh parameter input numerik dan teks pada endpoint inferensi wajib divalidasi skemanya sebelum dieksekusi oleh model, menolak format yang salah dengan respons status `400 Bad Request`[cite: 27, 40].
-* **Prinsip Minimasi Data Pribadi (*Privacy by Design*):** Pengguna aplikasi mobile tidak memerlukan autentikasi login atau pengisian identitas pribadi (seperti nama lengkap, surel, nomor telepon), menjaga privasi penuh bagi masyarakat umum[cite: 20, 24].
+* **Prinsip Minimasi Data Pribadi (*Privacy by Design*):** Beranda statistik pasar dapat diakses secara publik tanpa login, sementara fitur privat mewajibkan autentikasi dengan pengumpulan data pribadi minimal (nama lengkap, email, nomor HP opsional, dan token FCM) serta isolasi riwayat prediksi per akun.
 
 ---
 

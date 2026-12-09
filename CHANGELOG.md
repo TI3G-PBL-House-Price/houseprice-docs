@@ -4,7 +4,33 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
 
 ---
 
-## [Unreleased]
+## [1.0.0] - 2026-12-07
+
+### Ditambahkan & Diperbarui (Mobile Rebranding, Dark Mode, Unified UI, FCM & Appium E2E)
+
+> Dikerjakan pada branch `develop` (`houseprice-mobile-app` & `houseprice-backend-ml`) — 2026-12-06 s/d 2026-12-07
+
+- **Logo Resmi *Roofline Analytics* (`HousePriceLogo` & Adaptive Launcher Icon):**
+  - Merancang monogram vektor $64 \times 64$ **Konsep B — Roofline Analytics** (`lib/core/widgets/house_price_logo.dart`) dengan varian `badge`, `markLight`, dan `markDark`, ikon launcher adaptif Android (`ic_launcher_foreground.xml` & `mipmap-*`), serta integrasi favicon/header Web Admin (`app/static/favicon.svg`, `dashboard.html`, `login.html`).
+- **Sistem Tema Adaptif Light & Dark Mode:**
+  - Penambahan `AppColorPalette` (`ThemeExtension`) di `lib/core/theme/app_color_palette.dart`, `ThemeController` persisten (`SharedPreferences` dengan pilihan *Sistem / Terang / Gelap*), pembaruan `AppTheme.lightTheme` & `AppTheme.darkTheme`, serta pemilih tema pada `ProfilePage`.
+- **Restrukturisasi Navigasi 5 Tab & Penyeragaman Header (`HousePriceAppBar`):**
+  - Menghapus tab *Notifikasi* dari bottom navigation bar (dipindahkan ke header `HousePriceAppBar` beserta *unread badge counter*).
+  - Memisahkan fitur **Cek Kewajaran Harga** dari `ResultPage` menjadi tab mandiri ke-3 pada `MainNavigationPage` (`Beranda`, `Estimasi`, `Kewajaran`, `KPR`, `Profil`), serta menambahkan parameter `showBackButton` pada `CekKewajaranPage` agar tombol *back* tidak tampil saat dibuka dari tab bawah.
+  - Menyeragamkan seluruh halaman utama dan halaman hasil (`ResultPage`, `KprResultPage`) menggunakan `HousePriceAppBar` (Logo, Judul Halaman, tombol Riwayat, dan tombol Masuk / Notifikasi).
+- **Integrasi Push Notification Firebase (FCM):**
+  - Mobile (`PushNotificationService`): integrasi `firebase_core`, `firebase_messaging`, dan `flutter_local_notifications` dengan kanal Android *high-importance* (`houseprice_high_importance`) serta sinkronisasi token ke `/api/v1/auth/fcm-token`.
+  - Backend (`houseprice-backend-ml`): integrasi Firebase Admin SDK untuk pengiriman notifikasi in-app dan siaran broadcast admin.
+- **Pembaruan Web Admin Console (`houseprice-backend-ml`):**
+  - Desain ulang antarmuka admin (*glassmorphism UI*, theme toggle, telemetry charts) serta pemfilteran distribusi kota pada dataset aktif.
+- **Pengujian Otomatis & Laporan SQA:**
+  - Penambahan `Semantics(identifier: ...)` dan `tooltip` pada input serta tombol utama untuk kestabilan pengujian Appium UiAutomator2.
+  - Penambahan `test/theme_and_branding_test.dart` dan pembaruan regresi 5-tab sehingga **51 unit & widget test Flutter lulus 100%** (`flutter analyze` bebas isu).
+  - Pembuatan suite **Appium E2E** (`appium_tests/test_houseprice_e2e.py` — 10 skenario `TC-E2E-01` s/d `TC-E2E-10` dengan *auto-register fallback*), skrip pintasan `run_e2e.ps1`, dan generator Excel `export_qa_report.py` (**10/10 PASS** pada `Laporan_SQA_HousePrice_Mobile.xlsx`, status `LAYAK RILIS`).
+
+---
+
+## [Unreleased] *(Riwayat Iterasi Sebelumnya)*
 
 ### Keamanan (Security Hardening — 2026-12-05)
 
