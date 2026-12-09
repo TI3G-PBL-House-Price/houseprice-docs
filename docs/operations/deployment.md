@@ -64,24 +64,31 @@ Setelah instalasi selesai, buka peramban (*browser*) dan akses antarmuka Coolify
 ### Langkah 3: Integrasi Repositori Backend & Otomasi Deploy (CI/CD)
 1. Pada proyek yang sama di Coolify, klik **+ Add Resource** $\rightarrow$ **Public/Private Repository**[cite: 41].
 2. Tautkan URL repositori backend organisasi:
-   `https://github.com/PBL-House-Price/houseprice-backend-ml.git`[cite: 34, 41]
-3. Pilih cabang rilis utama: `main`[cite: 31, 33, 41].
-4. Atur tipe build: **Dockerfile** (Coolify akan mendeteksi `Dockerfile` di root repo)[cite: 41].
-5. Konfigurasikan domain layanan: Masukkan subdomain Anda (misal: `https://api.houseprice.id`)[cite: 41].
-   *(Coolify dan Traefik akan otomatis mendaftarkan sertifikat SSL Let's Encrypt gratis)*[cite: 41].
+   `https://github.com/TI3G-PBL-House-Price/houseprice-backend-ml.git`
+3. Pilih cabang rilis utama: `main`.
+4. Atur tipe build: **Dockerfile** (Coolify akan mendeteksi `Dockerfile` di root repo).
+5. Konfigurasikan domain layanan: Masukkan subdomain produksi Anda (`https://api.houseprice.me`).
+   *(Coolify dan Traefik akan otomatis mendaftarkan sertifikat SSL Let's Encrypt gratis)*
 
 ### Langkah 4: Pengaturan Variabel Lingkungan (Environment Variables)
-Pada tab **Environment Variables** di layanan backend Coolify, isikan variabel berikut[cite: 41]:
+Pada tab **Environment Variables** di layanan backend Coolify, isikan variabel berikut:
 ```ini
 FLASK_ENV=production
+FLASK_APP=run.py
 SECRET_KEY=kunci-rahasia-produksi-super-acak-minimal-32-karakter
+JWT_SECRET_KEY=kunci-rahasia-jwt-hs256-berbeda-minimal-32-karakter
+JWT_ACCESS_TOKEN_EXPIRES_DAYS=7
 DB_HOST=houseprice-postgres
 DB_PORT=5432
 DB_NAME=houseprice_db
 DB_USER=houseprice_admin
 DB_PASSWORD=kata_sandi_yang_dibuat_pada_langkah_2
+SEED_ADMIN_PASSWORD=kata_sandi_admin_seeder_minimal_12_karakter
+SEED_DEMO_USERS=false
 MODEL_PATH=models_artefacts/house_price_xgb_model.pkl
-ALLOWED_ORIGINS=https://admin.houseprice.id,http://localhost:3000
+ALLOWED_ORIGINS=https://api.houseprice.me
+FCM_ENABLED=true
+FIREBASE_CREDENTIALS_JSON={"type":"service_account",...}
 ```
 Klik **Deploy**. Backend Flask Anda sekarang aktif dan dapat diakses publik melalui HTTPS[cite: 41]!
 
@@ -198,9 +205,9 @@ Setelah backend berhasil aktif pada server cloud, sambungkan aplikasi Flutter de
 1. Buka berkas `lib/core/constants/api_constants.dart` pada repositori `houseprice-mobile-app`[cite: 31]:
    ```dart
    class ApiConstants {
-     // Gunakan domain HTTPS produksi dari Coolify
-     static const String baseUrl = '[https://api.houseprice.id/api/v1](https://api.houseprice.id/api/v1)';
-     
+     // Gunakan domain HTTPS produksi dari Coolify (atau override --dart-define=API_BASE_URL=...)
+     static const String baseUrl = 'https://api.houseprice.me/api/v1';
+
      // Endpoint rute
      static const String predictEndpoint = '$baseUrl/predict';
      static const String marketStatsEndpoint = '$baseUrl/market-statistics';
@@ -218,7 +225,7 @@ Setelah proses deployment selesai, jalankan tiga pengujian cepat untuk memastika
 
 1. **Uji Jalur HTTPS:**
    ```bash
-   curl -I [https://api.houseprice.id/api/v1/locations](https://api.houseprice.id/api/v1/locations)
+   curl -I https://api.houseprice.me/api/v1/locations
    ```
    *Hasil:* Wajib mengembalikan kode status `HTTP/2 200` dengan sertifikat SSL valid.
 2. **Uji Latensi Komputasi Inferensi:**

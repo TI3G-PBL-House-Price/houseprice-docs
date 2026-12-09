@@ -18,15 +18,15 @@ Seluruh pembaruan penting pada proyek HousePrice dicatat dalam berkas ini. Forma
   - Menghapus tab *Notifikasi* dari bottom navigation bar (dipindahkan ke header `HousePriceAppBar` beserta *unread badge counter*).
   - Memisahkan fitur **Cek Kewajaran Harga** dari `ResultPage` menjadi tab mandiri ke-3 pada `MainNavigationPage` (`Beranda`, `Estimasi`, `Kewajaran`, `KPR`, `Profil`), serta menambahkan parameter `showBackButton` pada `CekKewajaranPage` agar tombol *back* tidak tampil saat dibuka dari tab bawah.
   - Menyeragamkan seluruh halaman utama dan halaman hasil (`ResultPage`, `KprResultPage`) menggunakan `HousePriceAppBar` (Logo, Judul Halaman, tombol Riwayat, dan tombol Masuk / Notifikasi).
-- **Integrasi Push Notification Firebase (FCM):**
+- **Integrasi Push Notification Firebase (FCM — `BE-10`):**
   - Mobile (`PushNotificationService`): integrasi `firebase_core`, `firebase_messaging`, dan `flutter_local_notifications` dengan kanal Android *high-importance* (`houseprice_high_importance`) serta sinkronisasi token ke `/api/v1/auth/fcm-token`.
-  - Backend (`houseprice-backend-ml`): integrasi Firebase Admin SDK untuk pengiriman notifikasi in-app dan siaran broadcast admin.
+  - Backend (`FcmPushService` & `NotificationService` pada `houseprice-backend-ml`): integrasi Firebase Admin SDK FCM v1 dengan batch multicast maks. 500 token, pembersihan otomatis token usang (`UnregisteredError`), dan dukungan kredensial JSON/Base64/file untuk pengiriman in-app serta broadcast admin.
 - **Pembaruan Web Admin Console (`houseprice-backend-ml`):**
-  - Desain ulang antarmuka admin (*glassmorphism UI*, theme toggle, telemetry charts) serta pemfilteran distribusi kota pada dataset aktif.
+  - Desain ulang antarmuka admin menjadi 1 halaman *glassmorphism + dot-matrix* (`dashboard.html` & split-glass `login.html`) lengkap dengan logo *Roofline Analytics* (`favicon.svg`), toggle **Light / Dark Mode** persisten (`localStorage`), 4 kartu KPI dengan micro-visual (`R²` radial ring, `MAE/RMSE`, sparkline latensi, progres dataset bersih), grafik horizontal *Statistik Pasar per Wilayah* (`Rp / m²` vs `Jumlah Unit`), switcher grafik telemetri (*Latensi*, *Distribusi Kueri Wilayah* terfilter kota aktif, *Model Registry*), serta perapian label KPI.
 - **Pengujian Otomatis & Laporan SQA:**
-  - Penambahan `Semantics(identifier: ...)` dan `tooltip` pada input serta tombol utama untuk kestabilan pengujian Appium UiAutomator2.
-  - Penambahan `test/theme_and_branding_test.dart` dan pembaruan regresi 5-tab sehingga **51 unit & widget test Flutter lulus 100%** (`flutter analyze` bebas isu).
-  - Pembuatan suite **Appium E2E** (`appium_tests/test_houseprice_e2e.py` — 10 skenario `TC-E2E-01` s/d `TC-E2E-10` dengan *auto-register fallback*), skrip pintasan `run_e2e.ps1`, dan generator Excel `export_qa_report.py` (**10/10 PASS** pada `Laporan_SQA_HousePrice_Mobile.xlsx`, status `LAYAK RILIS`).
+  - Backend (`houseprice-backend-ml`): ekspansi cakupan uji otomatis menjadi **53/53 `pytest` lulus 100%** (termasuk 6 unit test baru pada `tests/test_fcm_service.py`) terverifikasi di GitHub Actions CI (`#47834715861` bersama `flake8` & `docker build`), serta penyusunan laporan Excel QA **`Laporan_PMPL_Backend_ML_HousePrice.xlsx`**.
+  - Mobile (`houseprice-mobile-app`): penambahan `Semantics(identifier: ...)` dan `tooltip` pada input serta tombol utama untuk kestabilan Appium UiAutomator2; penambahan `test/theme_and_branding_test.dart` dan regresi 5-tab sehingga **51 unit & widget test Flutter lulus 100%** (`flutter analyze` bebas isu).
+  - Mobile Appium E2E: pembuatan suite **Appium E2E** (`appium_tests/test_houseprice_e2e.py` — 10 skenario `TC-E2E-01` s/d `TC-E2E-10` dengan *auto-register fallback*), skrip pintasan `run_e2e.ps1`, dan generator Excel `export_qa_report.py` (**10/10 PASS** pada `Laporan_SQA_HousePrice_Mobile.xlsx`, status `LAYAK RILIS`).
 
 ---
 

@@ -55,12 +55,14 @@ Menerapkan **Layered Architecture**:
 
 ### B. Arsitektur Backend (Flask & Cloud)
 * Mengikuti prinsip modularitas (*Flask Blueprints*):
-  * `blueprints/api/`: Endpoint inferensi dan statistik publik.
-  * `blueprints/admin/`: Rute antarmuka Web Dashboard.
-  * `services/ml_service.py`: Modul pemuat model `.pkl` dan eksekusi inferensi.
-  * `services/db_service.py`: Operasi query PostgreSQL.
+  * `app/blueprints/auth/`: Endpoint registrasi, login JWT, profil, FCM token, dan logout (`token_version`).
+  * `app/blueprints/predict/`: Endpoint inferensi ML (`/api/v1/predict`) dan riwayat pengguna (`/predict/history`).
+  * `app/blueprints/market/`: Endpoint publik lokasi + NJOP (`/locations`) dan statistik pasar (`/market-statistics`).
+  * `app/blueprints/notifications/`: Endpoint notifikasi pengguna dan tandai baca (`read` / `read-all`).
+  * `app/blueprints/admin/`: Rute antarmuka Web Dashboard Admin, unggah CSV, retrain/switch/delete model, dan broadcast.
+  * `app/services/`: `ml_service.py` (inferensi `.pkl`), `training_service.py` (retrain XGBoost), `dataset_service.py` (validasi CSV & lokasi), `notification_service.py`, dan `fcm_service.py`.
 * Response time inferensi wajib di bawah **1.500 ms**.
-* Semua request ke database wajib parameterized untuk mencegah serangan SQL Injection.
+* Semua request ke database wajib parameterized (SQLAlchemy ORM) untuk mencegah serangan SQL Injection.
 
 ---
 

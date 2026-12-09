@@ -11,10 +11,31 @@
 
 ---
 
-## 0. Pembaruan Terbaru: Sinkronisasi Mobile-Backend & Keamanan Sesi JWT (2026-12-05)
+## 0.0. Pembaruan Terkini: Push Notification Firebase (`BE-10`), Redesign Web Admin Console & 53 Pytest (2026-12-07 s/d 2026-12-09)
 
 > [!IMPORTANT]
-> Rilis inkremental pada branch `feat/backend-mobile-sync` menuntaskan **Gelombang 1 (`BE-01`, `BE-02`)**, **Gelombang 2 (`BE-03`–`BE-06`)**, serta prioritas keamanan **Gelombang 3 (`BE-08`)**. Item `BE-07` (BVA 30 m²), `BE-09` (offer price / KPR cloud), dan `BE-10` (Firebase FCM push) sengaja ditunda.
+> Item **`BE-10` (Firebase Cloud Messaging Push Notification)** kini telah **selesai diimplementasikan** (`60b7a27`), disusul redesign penuh **Web Admin Console** bertema *glassmorphism* + toggle tema + grafik telemetri baru (`a33fd12`, `67f9c2d`, PR #28 & #29 ke `main` @ `abe1559`), serta ekspansi pengujian otomatis menjadi **53 kasus uji `pytest`** di GitHub Actions CI.
+
+### Ringkasan Perubahan (`main` @ `abe1559`)
+1. **Integrasi Firebase Admin SDK (`BE-10` — `app/services/fcm_service.py`):**
+   - `FcmPushService` mengirimkan push notification Android FCM v1 (*priority high*, channel `houseprice_high_importance`) melalui `send_to_token` dan `send_to_tokens` (deduplikasi + batch multicast maks. 500 token).
+   - Membaca kredensial Firebase secara fleksibel dari `FIREBASE_CREDENTIALS_JSON` (JSON raw atau Base64) maupun `FIREBASE_CREDENTIALS_PATH` (dapat dimatikan via `FCM_ENABLED=false`).
+   - Terintegrasi ke `NotificationService.safe_dispatch_push`: otomatis menghapus `users.fcm_token` yang sudah kedaluwarsa (`messaging.UnregisteredError`) dan dicakup oleh 6 unit test baru pada `tests/test_fcm_service.py`.
+2. **Redesign Web Admin Console & Filter Telemetri (`dashboard.html`, `login.html`, `favicon.svg`, `admin/routes.py`):**
+   - Mengadopsi ikon SVG resmi **Roofline Analytics** (`app/static/favicon.svg`), halaman login *split glass portal* (`login.html`), serta tata letak 1 halaman *glassmorphism + dot-matrix* dengan **Light / Dark Mode toggle** (`localStorage`).
+   - Memperbarui 4 kartu KPI dengan micro-visual (radial progress ring $R^2$, MAE/RMSE, sparkline latensi API, dan progres dataset bersih) serta label versi ringkas agar tidak terpotong.
+   - Mengganti 2 grafik lama dengan: **Statistik Pasar per Wilayah** (horizontal bar terurut dengan toggle `Rp / m²` vs `Jumlah Unit`) dan switcher **Tren Latensi API | Distribusi Kueri Wilayah | Model Registry**.
+   - Memfilter `city_query_stats` pada `admin.dashboard()` agar hanya menghitung `PredictionLog.city.in_(cities)` (kota aktif `MasterLocation`) sehingga histori dataset lama di luar `jakarta_house_v3.csv` tidak mengotori chart wilayah.
+3. **Verifikasi Model Produksi Aktif & 53 Pytest CI:**
+   - Artefak aktif `models_artefacts/hasil_xgb.pkl` (`v1.0.0`, `jakarta_house_v3.csv`) mencatat evaluasi testing **$R^2 = 88.79\%$ (`0.8879`)**, **Adjusted $R^2 = 88.44\%$ (`0.8844`)**, **MAE `Rp 3.212.538.425`**, dan **RMSE `Rp 16.680.539.056`** dari `8.887` baris bersih (`9.533` mentah; 42 kecamatan di 5 kota DKI Jakarta).
+   - Seluruh **53 test case `pytest`** (termasuk `test_fcm_service.py` dan `test_security_hardening.py`) lulus di GitHub Actions CI (`Run #47834715861`).
+
+---
+
+## 0. Sinkronisasi Mobile-Backend & Keamanan Sesi JWT (2026-12-05)
+
+> [!IMPORTANT]
+> Rilis inkremental pada branch `feat/backend-mobile-sync` menuntaskan **Gelombang 1 (`BE-01`, `BE-02`)**, **Gelombang 2 (`BE-03`–`BE-06`)**, serta prioritas keamanan **Gelombang 3 (`BE-08`)**. Item `BE-10` (Firebase FCM push) kemudian diselesaikan pada `2026-12-07` (`60b7a27`), sementara validasi BVA `BE-07` & kalkulator KPR `BE-09` ditangani sesuai pembagian modul mobile/backend.
 
 ### Ringkasan Perubahan (`feat/backend-mobile-sync`)
 1. **Multi-Worker JWT Revocation (`BE-08`):**

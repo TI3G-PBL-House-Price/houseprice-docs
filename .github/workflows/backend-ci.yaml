@@ -7,8 +7,10 @@ on:
       - develop
     paths:
       - 'app/**'
-      - 'models/**'
+      - 'migrations/**'
+      - 'models_artefacts/**'
       - 'tests/**'
+      - 'seed.py'
       - 'requirements.txt'
       - 'Dockerfile'
       - 'docker-compose.yml'
@@ -19,10 +21,13 @@ on:
       - develop
     paths:
       - 'app/**'
-      - 'models/**'
+      - 'migrations/**'
+      - 'models_artefacts/**'
       - 'tests/**'
+      - 'seed.py'
       - 'requirements.txt'
       - 'Dockerfile'
+      - '.github/workflows/backend-ci.yml'
 
 jobs:
   backend-qa-validation:
@@ -40,7 +45,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U test_admin -d houseprice_test_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -49,10 +54,10 @@ jobs:
       - name: Checkout Kode Sumber
         uses: actions/checkout@v4
 
-      - name: Setup Lingkungan Python 3.10
+      - name: Setup Lingkungan Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.13'
           cache: 'pip'
 
       - name: Instalasi Pustaka & Dependensi Pengujian
@@ -65,20 +70,25 @@ jobs:
         run: |
           # Hentikan proses jika terdapat sintaks error atau variabel undefined
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-          # Peringatan gaya penulisan kode standar PEP8
+          # Peringatan gaya penulisan kode standar PEP8 (non-blocking)
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=120 --statistics
 
-      - name: Inisialisasi Skema Basis Data Pengujian
+      - name: Inisialisasi Skema & Seeder Basis Data
         env:
           DB_HOST: localhost
           DB_PORT: 5432
           DB_NAME: houseprice_test_db
           DB_USER: test_admin
           DB_PASSWORD: test_password
+          SECRET_KEY: test-secret-key-for-ci-minimum-32-chars
+          JWT_SECRET_KEY: test-jwt-secret-key-for-ci-minimum-32-chars
+          SEED_ADMIN_PASSWORD: ci-test-admin-password
+          SEED_DEMO_USERS: "true"
+          SEED_USER_PASSWORD: ci-test-user-password
+          FLASK_APP: run.py
         run: |
-          if [ -f migrations/init.sql ]; then
-            PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME -f migrations/init.sql
-          fi
+          flask db upgrade
+          python seed.py
 
       - name: Eksekusi Uji Otomatis & Cakupan Kode (Pytest)
         env:
@@ -88,7 +98,10 @@ jobs:
           DB_NAME: houseprice_test_db
           DB_USER: test_admin
           DB_PASSWORD: test_password
-          SECRET_KEY: test-secret-key-for-ci
+          SECRET_KEY: test-secret-key-for-ci-minimum-32-chars
+          JWT_SECRET_KEY: test-jwt-secret-key-for-ci-minimum-32-chars
+          SEED_ADMIN_PASSWORD: ci-test-admin-password
+          FLASK_APP: run.py
         run: |
           pytest --verbose --cov=app tests/
 

@@ -51,10 +51,10 @@ Basis data HousePrice terdiri dari **9 tabel relasional** yang terbagi ke dalam 
 | PK  id            : SERIAL  |          | PK  id            : SERIAL  |
 |     city          : STR(50) |          |     city          : STR(50) |
 |     district      : STR(50) |          |     district      : STR(50) |
-|     is_active     : BOOL    |          |     avg_price     : NUM     |
-|     created_at    : TIME    |          |     avg_price_sqm : NUM     |
-+-----------------------------+          |     updated_at    : TIME    |
-                                         +-----------------------------+
+|     njop_per_m2   : NUM     |          |     avg_price     : NUM     |
+|     is_active     : BOOL    |          |     avg_price_sqm : NUM     |
+|     created_at    : TIME    |          |     updated_at    : TIME    |
++-----------------------------+          +-----------------------------+
 ```
 
 ---
@@ -139,9 +139,9 @@ Menyimpan registri model regresi Machine Learning, metrik evaluasi, dan status v
 | `version` | `VARCHAR(20)` | `NOT NULL`, `UNIQUE` (`uq_ml_models_version`) | Penomoran versi model | `v1.0.0` |
 | `model_file_path`| `VARCHAR(500)`| `NOT NULL` | Lokasi berkas serialisasi biner `.pkl` | `models_artefacts/house_price_xgb_model.pkl` |
 | `algorithm_type`| `VARCHAR(50)` | `NOT NULL` | Golongan algoritma pipeline model | `XGBoost Pipeline` |
-| `r2_score` | `NUMERIC(6,4)` | `NOT NULL`, Check `(r2_score <= 1.0)` | Skor koefisien determinasi evaluasi uji | `0.8874` |
-| `mae_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(mae_score >= 0)` | Nilai Mean Absolute Error dalam Rupiah | `3227263334.64` |
-| `rmse_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(rmse_score >= 0)`| Nilai Root Mean Squared Error dalam Rupiah | `16921114985.29` |
+| `r2_score` | `NUMERIC(6,4)` | `NOT NULL`, Check `(r2_score <= 1.0)` | Skor koefisien determinasi evaluasi uji | `0.8879` |
+| `mae_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(mae_score >= 0)` | Nilai Mean Absolute Error dalam Rupiah | `3212538424.87` |
+| `rmse_score` | `NUMERIC(18,2)`| `NOT NULL`, Check `(rmse_score >= 0)`| Nilai Root Mean Squared Error dalam Rupiah | `16680539056.11` |
 | `is_active` | `BOOLEAN` | `NOT NULL`, Default `FALSE` | Penanda model utama inferensi API | `true` |
 | `trained_by` | `UUID` | `NOT NULL`, `REFERENCES admins(id)` | Relasi admin yang melatih model | `a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, Default `CURRENT_TIMESTAMP` | Waktu pelatihan model selesai | `2026-10-02 10:45:00+07` |

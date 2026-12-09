@@ -71,17 +71,19 @@ Pemantauan artefak model machine learning dilakukan melalui tabel `ml_models` da
 +--------------------------------------------------------------------------+
 |                        DASHBOARD METRIK MODEL ML                         |
 +--------------------+--------------------+--------------------------------+
-| Versi Aktif:       | Koefisien R²:      | MAE: Rp 3.227.263.335          |
-| v1.0.0 (XGBoost)   | 0.8874 (88.74%)    | RMSE: Rp 16.921.114.985        |
+| Versi Aktif:       | Koefisien R²:      | MAE: Rp 3.212.538.425          |
+| v1.0.0 (XGBoost)   | 0.8879 (88.79%)    | RMSE: Rp 16.680.539.056        |
 +--------------------+--------------------+--------------------------------+
-| Status: AKTIF      | Algoritma: XGBoost Pipeline (+ GridSearchCV)   |
+| Adj. R²: 88.44%    | Dataset: 8.887 bersih (9.533 mentah, 5 kota/42 kec)|
 +--------------------------------------------------------------------------+
 ```
 
-### A. Metrik Kualitas yang Dipantau
-1. **Koefisien Determinasi ($R^2$ Score):** Menilai ketepatan variansi harga properti. Nilai wajib berada di atas ambang batas $0,80$[cite: 1, 27].
-2. **Mean Absolute Error (MAE):** Menilai rata-rata simpangan kesalahan nominal estimasi terhadap harga aktual[cite: 1, 27].
-3. **Root Mean Squared Error (RMSE):** Menilai sensitivitas terhadap kesalahan prediksi berskala besar[cite: 1, 27].
+### A. Metrik & Panel Visualisasi yang Dipantau
+1. **Koefisien Determinasi ($R^2$ Score & Adjusted $R^2$):** Menilai ketepatan variansi harga properti. Nilai wajib berada di atas ambang batas $0,80$[cite: 1, 27].
+2. **Mean Absolute Error (MAE) & RMSE:** Menilai rata-rata simpangan kesalahan nominal dan sensitivitas outlier skala Rupiah/log[cite: 1, 27].
+3. **Panel Grafik Telemetri & Pasar (`dashboard.html`):**
+   - **Statistik Pasar per Wilayah:** Horizontal bar terurut per kota dengan toggle `Rp / m²` vs `Jumlah Unit`.
+   - **Switcher Telemetri Kanan:** Memuat grafik **Tren Latensi API** (dari `prediction_logs`), **Distribusi Kueri Wilayah** (difilter ke kota aktif di `master_locations`), dan **Benchmark Model Registry** ($R^2$ antar versi model).
 
 ### B. Prosedur Evaluasi Model Baru (Model Retraining Telemetry)
 Saat admin mengeksekusi unggah dataset atau *retrain* melalui Web Admin:
@@ -99,7 +101,7 @@ Untuk menjamin kepatuhan dan keamanan operasional, seluruh aktivitas perubahan k
 | :--- | :--- | :--- |
 | `id` | UUID | Identitas unik entri audit[cite: 1]. |
 | `admin_id` | UUID (FK) | Relasi ke akun administrator yang mengeksekusi tindakan (tabel `admins`)[cite: 1]. |
-| `action_type` | VARCHAR(50) | Kategori operasi: `LOGIN_SUCCESS`, `LOGOUT`, `DATASET_UPLOAD`, `MODEL_RETRAIN`, `MODEL_SWITCH`, `MODEL_DELETE`. |
+| `action_type` | VARCHAR(50) | Kategori operasi: `LOGIN_SUCCESS`, `LOGOUT`, `DATASET_UPLOAD`, `MODEL_SWITCH`, `MODEL_DELETE`, `NOTIFICATION_BROADCAST`. |
 | `module_name` | VARCHAR(50) | Modul internal yang mengalami perubahan (misal: `ML_REGISTRY`, `DATASET_MGR`)[cite: 1]. |
 | `description` | TEXT | Rincian deskripsi tindakan yang dijalankan (misal: *Mengaktifkan model RF v1.0.0*)[cite: 1]. |
 | `ip_address` | VARCHAR(45) | Alamat IP jaringan perangkat admin saat melakukan perubahan[cite: 1]. |

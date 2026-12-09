@@ -34,6 +34,7 @@ Kebocoran kunci rahasia (*secret keys*) dan kredensial basis data merupakan risi
   ```ini
   # Environment Runtime
   FLASK_ENV=production
+  FLASK_APP=run.py
   SECRET_KEY=ganti-dengan-kunci-acak-minimal-32-karakter
   JWT_SECRET_KEY=ganti-dengan-kunci-jwt-hs256-panjang-dan-acak
   JWT_ACCESS_TOKEN_EXPIRES_DAYS=7
@@ -45,9 +46,16 @@ Kebocoran kunci rahasia (*secret keys*) dan kredensial basis data merupakan risi
   DB_USER=houseprice_admin
   DB_PASSWORD=masukkan_password_aman_disini
 
-  # ML Inference Configuration
+  # Seeder Credentials (opsional, biarkan SEED_DEMO_USERS=false di produksi)
+  SEED_ADMIN_PASSWORD=ganti-password-admin-kuat-minimal-12-karakter
+  SEED_DEMO_USERS=false
+
+  # ML Inference, CORS & Firebase Cloud Messaging
   MODEL_PATH=models_artefacts/house_price_xgb_model.pkl
-  ALLOWED_ORIGINS=https://admin.houseprice.id,https://api.houseprice.id
+  ALLOWED_ORIGINS=https://api.houseprice.me
+  FCM_ENABLED=true
+  FIREBASE_CREDENTIALS_PATH=instance/firebase-service-account.json
+  # FIREBASE_CREDENTIALS_JSON=
   ```
 
 ---
@@ -59,9 +67,9 @@ Sistem mengelola dua entitas pengguna terpisah (`admins` dan `users`) dengan sta
 1. **Enkripsi Kredensial (Bcrypt Hashing):**
    * Seluruh kata sandi (baik administrator web maupun pengguna mobile) tidak pernah disimpan dalam bentuk teks polos (*plaintext*).
    * Kata sandi wajib di-hash menggunakan algoritma **Bcrypt** dengan faktor kerja (*work factor/salt rounds*) minimal **12 putaran** (`$2b$12$...`).
-2. **Otentikasi Berbasis Token (JWT - HS256):**
-   * Sesi login pengguna mobile dikelola menggunakan JSON Web Token (JWT) dengan penandatanganan algoritma HS256.
-   * Payload token hanya memuat informasi esensial non-sensitif (`user_id`, `email`, dan waktu kedaluwarsa `exp`). Dilarang keras menyematkan hash password atau data sensitif lain ke dalam payload JWT.
+2. **Otentikasi Berbasis Token (JWT - HS256 & Pencabutan Sesi `token_version`):**
+   * Sesi login pengguna mobile dikelola menggunakan JSON Web Token (JWT) dengan penandatanganan algoritma HS256 dan klaim `user_id`, `email`, `jti`, `token_version`, dan `exp`. Dilarang keras menyematkan hash password atau data sensitif lain ke dalam payload JWT.
+   * Logout (`POST /api/v1/auth/logout`) dan penggantian kata sandi (`PUT /api/v1/auth/profile`) menaikkan `users.token_version` (+1) di PostgreSQL sehingga seluruh token lama ditolak seketika (`401 TOKEN_REVOKED`) di seluruh worker Gunicorn.
 3. **Pencegahan Serangan SQL Injection:**
    * Seluruh operasi kueri basis data menuju PostgreSQL wajib menggunakan *Parameterized Queries* atau Object-Relational Mapping (SQLAlchemy) yang terisolasi.
    * Konkatenasi string mentah (*raw string formatting*) pada query SQL dilarang tanpa pengecualian.
@@ -87,10 +95,10 @@ Layanan API backend mengoperasikan endpoint publik dan endpoint bisnis privat ya
    * Seluruh masukan JSON divalidasi ketat pada *gateway layer* menggunakan library skema (Marshmallow/Pydantic) sebelum dieksekusi oleh pipeline Machine Learning.
    * Nilai di luar batas logika (misal: luas tanah $\le 0$, kamar bernilai negatif, atau karakter non-numerik) langsung ditolak dengan kode status `400 Bad Request`.
 4. **Mitigasi Serangan Brute Force (Rate Limiting):**
-   * Endpoint pendaftaran (`/api/v1/auth/register`) dan masuk akun (`/api/v1/auth/login`) menerapkan pembatasan frekuensi request (*rate limiting*) berbasis IP untuk memitigasi serangan *credential stuffing* dan *brute force*.
+   * `app/middlewares/rate_limit.py` membatasi frekuensi permintaan berbasis IP/identitas: `/admin/login` (10/menit), `/api/v1/auth/login` (15/menit), `/api/v1/auth/register` (10/jam), dan `/api/v1/predict` (60/menit) serta mengembalikan `HTTP 429` + header `Retry-After`.
 5. **Kebijakan Akses Lintas Domain (CORS Policy):**
-   * Jalur API mobile dikonfigurasi menerima request dari klien aplikasi terdaftar.
-   * Antarmuka web administratif dibatasi secara ketat hanya dapat diakses oleh domain dashboard resmi melalui konfigurasi `ALLOWED_ORIGINS`.
+   * Jalur API mobile dikonfigurasi melalui `ALLOWED_ORIGINS` (produksi: `https://api.houseprice.me`) pada endpoint `/api/*`.
+   * Akses administratif `/admin/*` diproteksi sesi Flask (`HttpOnly`, `SameSite=Lax`, `Secure` di produksi) dan validasi akun aktif (`is_active=True`) di PostgreSQL.
 
 ---
 

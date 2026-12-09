@@ -167,3 +167,22 @@ lib/
             ├── pages/profile_page.dart
             └── widgets/edit_profile_dialog.dart
 ```
+
+---
+
+## 6. Sistem Desain Web Admin Console (`houseprice-backend-ml`)
+
+Antarmuka Web Admin (`app/templates/admin/dashboard.html` & `login.html`) menerapkan estetika *Precision Telemetry Glassmorphism* yang konsisten dengan identitas logo mobile:
+
+1. **Identitas & Tata Letak 1-Halaman:**
+   - Menggunakan ikon SVG `app/static/favicon.svg` (**Roofline Analytics**: latar `#0B192E`, atap putih `#F8FAFC`, dan 3 bar dengan aksen `#3B82F6`).
+   - Top *glass header* lengket berisi identitas model aktif, tombol pengalih tema (**Light / Dark Mode** persisten di `localStorage` kunci `hp_admin_theme`), profil admin, dan tombol logout POST-CSRF.
+   - Halaman `login.html` menggunakan desain *Split Glass Portal* (panel identitas produk `#0B192E` di kiri dan form autentikasi di kanan).
+2. **Token Tema & Tipografi:**
+   - **Dark Mode (`html.dark`):** Kanvas `#05080F` dengan pola *dot-matrix* + pencahayaan radial biru–cyan lembut dan panel `rgba(13, 18, 30, 0.78)` (`backdrop-filter: blur(14px)`).
+   - **Light Mode:** Kanvas `#F3F6FA` dan panel putih elevasi `rgba(255, 255, 255, 0.92)`.
+   - Tipografi memakai **`Inter`** untuk UI umum dan **`JetBrains Mono`** (`tabular-nums`) untuk seluruh angka metrik, nominal Rupiah, dan log telemetri.
+3. **Komponen KPI & Visualisasi Chart.js:**
+   - 4 kartu KPI dengan micro-visual: SVG radial ring `R²` (`#3B82F6` $\rightarrow$ `#06B6D4`), kartu Error Validasi (MAE/RMSE), sparkline SVG Latensi API, dan bar progres rasio dataset bersih.
+   - Grafik **Statistik Pasar per Wilayah** menggunakan horizontal bar terurut menurun (bebas label terpotong di layar sempit/HP) dengan toggle metrik `Rp / m²` vs `Jumlah Unit`.
+   - Panel kanan mendukung pergantian instan 3 mode grafik (`Latensi` area line, `Wilayah` doughnut distribusi kueri kota aktif, dan `Model` benchmark `R²`) dengan sinkronisasi warna dinamis saat tema berubah.

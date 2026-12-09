@@ -21,28 +21,31 @@ Jika terjadi kegagalan operasional pada lingkungan *staging* atau produksi, eska
 Sebelum sesi pengujian dosen atau demonstrasi rilis, jalankan prosedur verifikasi cepat (*sanity check*)[cite: 8, 28]:
 
 ### A. Endpoint Pemeriksaan Kesehatan Sistem
-Kueri endpoint kesehatan server untuk memastikan Flask dan koneksi basis data aktif[cite: 23, 40]:
+Kueri endpoint kesehatan server untuk memastikan Flask dan koneksi basis data aktif:
 ```bash
-curl -i [https://api.houseprice.id/healthz](https://api.houseprice.id/healthz)
+curl -i https://api.houseprice.me/health
 ```
 *Respons normal yang diharapkan (HTTP 200 OK):*
 ```json
 {
-  "status": "healthy",
-  "database": "connected",
-  "active_model": "XGBoost Regressor v2.0.0",
-  "timestamp": "2026-10-20T11:00:00Z"
+  "status": "ok",
+  "message": "HousePrice API is operational",
+  "services": {
+    "database": "healthy",
+    "api": "healthy"
+  }
 }
 ```
 
 ### B. Uji Inferensi Langsung (Smoke Test Inference)
-Kirimkan satu payload sampel untuk menguji pipeline preprocessing dan model `.pkl`[cite: 24, 27]:
+Kirimkan satu payload sampel dengan JWT Bearer Token yang valid (*Auth Gate*) untuk menguji pipeline preprocessing dan model `.pkl`:
 ```bash
-curl -X POST [https://api.houseprice.id/api/v1/predict](https://api.houseprice.id/api/v1/predict) \
+curl -X POST https://api.houseprice.me/api/v1/predict \
+  -H "Authorization: Bearer <JWT_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
-    "city": "Jakarta Barat",
-    "district": "Citra Garden",
+    "city": "Jakarta Selatan",
+    "district": "Tebet",
     "surface_area": 100,
     "building_area": 120,
     "bed": 3,
@@ -95,15 +98,15 @@ curl -X POST [https://api.houseprice.id/api/v1/predict](https://api.houseprice.i
      ```
 
 ### Skenario C: Berkas Model `.pkl` Tidak Ditemukan atau Rusak (Model Load Failure)
-* **Gejala:** Backend menyala tetapi endpoint inferensi gagal dengan galat `FileNotFoundError: models/rf_house_price_v1.pkl`[cite: 1, 27].
+* **Gejala:** Backend menyala tetapi endpoint inferensi gagal memuat model (`FileNotFoundError: models_artefacts/house_price_xgb_model.pkl`).
 * **Langkah Pemulihan:**
   1. Periksa ketersediaan berkas fisik model pada direktori kontainer:
      ```bash
-     docker compose exec backend ls -lh /app/models/
+     docker compose exec backend ls -lh /app/models_artefacts/
      ```
-  2. Jika berkas hilang atau berukuran 0 byte, salin model stabil terakhir dari artefak rilis `ml-model-testing` atau repositori git[cite: 27, 33]:
+  2. Jika berkas hilang atau berukuran 0 byte, salin model stabil terakhir dari artefak rilis `ml-model-testing` atau repositori git:
      ```bash
-     docker cp ./backup_models/rf_house_price_v1.pkl houseprice-backend-1:/app/models/
+     docker cp ./backup_models/house_price_xgb_model.pkl houseprice_backend:/app/models_artefacts/
      ```
   3. Pastikan kolom `is_active` pada tabel `ml_models` mengarah ke nama file yang ada secara fisik[cite: 1].
   4. Muat ulang aplikasi backend[cite: 41]:

@@ -60,9 +60,9 @@ Keterlibatan lintas repositori
 | :--- | :--- | :--- | :---: | :--- | :--- | :--- |
 | **QA-01** | Uji Form Blackbox | Skenario uji dan eksekusi BVA (luas tanah min. 1 m²) serta EP pada form auth, properti, dan KPR (`test/auth_test.dart`, `test/kpr_and_fairness_test.dart`). | M | Sprint 1–2 | Jasmine | **Done** |
 | **QA-02** | Uji Logika Bisnis | Verifikasi matematis kalkulasi bunga anuitas KPR, evaluasi rasio DSR OJK $\le 40\%$, dan deviasi kewajaran harga ($\pm 10\%$). | M | Sprint 2 | Naufal | **Done** |
-| **QA-03** | Uji Integrasi, Flutter & Appium E2E | Otomasi backend `pytest`, **51 test cases** `flutter test` (`flutter analyze` 0 issues), serta **10 skenario Appium E2E** pada real device Android (**10/10 PASS**). | M | Sprint 2–3 | Hanif & Nurfinka | **Done** |
-| **QA-04** | Uji Pengalaman Pengguna | Pengujian Usability, tema Light/Dark Mode (`theme_and_branding_test.dart`), bebas *RenderFlex overflow*, dan verifikasi visual langsung di Android. | M | Sprint 3 | Nuril & Jasmine | **Done** |
-| **QA-05** | Defect Management & STR | Penutupan tiket cacat (`DEF-01` s.d. `DEF-08` Closed) serta pembuatan laporan SQA Excel otomatis (`appium_tests/Laporan_SQA_HousePrice_Mobile.xlsx` — `LAYAK RILIS`). | M | Sprint 1–3 | Nurfinka & Hanif | **Done** |
+| **QA-03** | Uji Integrasi, Flutter & Appium E2E | Otomasi backend **53/53 `pytest`** (GitHub Actions CI), **51 test cases** `flutter test` (`flutter analyze` 0 issues), serta **10 skenario Appium E2E** pada real device Android (**10/10 PASS**). | M | Sprint 2–3 | Hanif & Nurfinka | **Done** |
+| **QA-04** | Uji Pengalaman Pengguna | Pengujian Usability, tema Light/Dark Mode Mobile & Web Admin, bebas *RenderFlex overflow*, dan verifikasi visual langsung di Android. | M | Sprint 3 | Nuril & Jasmine | **Done** |
+| **QA-05** | Defect Management & STR | Penutupan tiket cacat (`DEF-01` s.d. `DEF-10` Closed) serta pembuatan laporan SQA Excel Mobile & Backend (`Laporan_SQA_HousePrice_Mobile.xlsx` & `Laporan_PMPL_Backend_ML_HousePrice.xlsx` — `LAYAK RILIS`). | M | Sprint 1–3 | Nurfinka & Hanif | **Done** |
 
 ---
 

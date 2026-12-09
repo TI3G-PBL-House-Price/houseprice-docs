@@ -120,8 +120,14 @@ $$A = P \times \frac{i(1 + i)^n}{(1 + i)^n - 1}, \qquad \text{DSR} = \frac{\text
 
 ## 5. Otomasi Pengujian Lintas Repositori
 
-### A. Backend API & ML (`pytest` — `houseprice-backend-ml`)
-Suite pengujian backend dijalankan secara lokal dan pada GitHub Actions (`backend-ci.yml`), mencakup endpoint auth, JWT revocation (`token_version`), inferensi XGBoost + NJOP, manajemen dataset CSV, CSRF admin, serta layanan notifikasi/FCM.
+### A. Backend API & ML (`pytest` — 53 Test Cases Lulus 100%)
+Suite pengujian backend dijalankan secara lokal dan pada GitHub Actions CI (`backend-ci.yml`, Run `#47834715861` di PostgreSQL 15 + `flake8` + `docker build`), mencakup **53 kasus uji** yang terdokumentasi dalam laporan Excel SQA **`Laporan_PMPL_Backend_ML_HousePrice.xlsx`**:
+* **`tests/test_admin_dataset.py` (17 uji):** Dashboard & Dataset Manager, unggah CSV valid/biner/ilegal, mode gabung vs data baru saja, sinkronisasi lokasi & metadata yatim, penolakan CSV `< 20` baris lewat staging, normalisasi wilayah + imputasi median, proteksi CSRF/POST logout, guard split ratio/Adj. $R^2$, dan broadcast notifikasi admin.
+* **`tests/test_notifications_and_profile_api.py` (10 uji):** Pembaruan profil, validasi nomor HP, ganti password + pencabutan token JWT (`token_version`), sinkronisasi FCM token, logout, filter `?unread_only`, `read-all`, serta dispatch push FCM & cleanup token usang.
+* **`tests/test_predict_api.py` (6 uji):** Penolakan tanpa JWT (`401`), validasi skema (`400`), penolakan `bool`/`NaN`/wilayah `> 50` karakter, batas toleransi $\pm 10\%$, dan isolasi riwayat pengguna.
+* **`tests/test_fcm_service.py` (6 uji):** Parsing kredensial JSON/Base64 Firebase, flag `TESTING`/`force`, stringifikasi payload, deteksi `UnregisteredError`, serta deduplikasi & chunking batch $> 500$ token.
+* **`tests/test_security_hardening.py` (6 uji):** Security headers HTTP, validasi secret produksi, penolakan password non-string/`> 72` karakter, rate limiting (`429`), batas payload (`413`), dan penolakan sesi admin non-aktif.
+* **`tests/test_auth_api.py` (4 uji) & `tests/test_market_api.py` (4 uji):** Registrasi, login JWT, `/auth/me`, `/health`, serta daftar lokasi (`njop_per_m2`) dan statistik pasar.
 
 ### B. Mobile Unit & Widget Test (`flutter test` — 51 Test Cases Lulus 100%)
 Seluruh pengujian statis (`flutter analyze`) dan pengujian Flutter di `houseprice-mobile-app/test/` lulus 100% (51/51):
@@ -177,6 +183,8 @@ Pengujian dieksekusi langsung pada perangkat fisik Android dan test widget:
 | **DEF-06** | 2026-10-26 | Mobile UI | Carousel onboarding mengalami overflow pada layar kecil | Medium | Jasmine | Closed |
 | **DEF-07** | 2026-12-07 | Mobile Nav | Tab `Cek Kewajaran` menampilkan tombol *back* (`canPop`) yang keluar dari navigasi utama | Medium | Hanif | Closed |
 | **DEF-08** | 2026-12-07 | Mobile UI | `ListTile` di dalam `DecoratedBox` berwarna pada `ProfilePage` memicu peringatan rendering | Low | Hanif | Closed |
+| **DEF-09** | 2026-12-05 | Security / Deps | 20 alert kerentanan Dependabot pada Flask, Flask-CORS, PyJWT, dan python-dotenv (PR #22–#25) | High | Hanif | Closed |
+| **DEF-10** | 2026-12-07 | Web Admin UI | Grafik Distribusi Kueri Wilayah masih memuat kota historis luar dataset aktif & label KPI terpotong (`67f9c2d`) | Low | Hanif | Closed |
 
 ### C. Ringkasan Kelayakan Rilis (Software Test Report)
-Berdasarkan verifikasi otomatis **`flutter analyze`** (0 issues), **`flutter test`** (51/51 passed), dan **Appium E2E Real Device** (10/10 passed pada `Laporan_SQA_HousePrice_Mobile.xlsx`), artefak build **`houseprice-app-release.apk`** dinyatakan **`LAYAK RILIS`**.
+Berdasarkan verifikasi otomatis **Backend (`flake8` + 53/53 `pytest` CI + `Laporan_PMPL_Backend_ML_HousePrice.xlsx`)**, **Mobile (`flutter analyze` 0 issues + 51/51 `flutter test`)**, dan **Appium E2E Real Device** (10/10 passed pada `Laporan_SQA_HousePrice_Mobile.xlsx`), ekosistem layanan backend `https://api.houseprice.me` dan build **`houseprice-app-release.apk`** dinyatakan **`LAYAK RILIS`**.
